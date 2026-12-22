@@ -1,3 +1,4 @@
+import { getAnySession } from '@/lib/auth-mobile';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
@@ -5,7 +6,7 @@ import prisma from '@/lib/prisma';
 
 // Helper to check if user is DIRECTOR
 async function checkAdmin() {
-    const session = await getServerSession(authOptions);
+    const session = await getAnySession();
     if (!session || (session.user as any).role !== 'DIRECTOR') {
         return false;
     }
@@ -85,7 +86,7 @@ export async function DELETE(req: NextRequest) {
         }
 
         // Prevent self-deletion
-        const session = await getServerSession(authOptions);
+        const session = await getAnySession();
         if (session?.user?.email === "admin@eusaiteam.com" && (session.user as any).id === userId) {
             return NextResponse.json({ error: 'Cannot delete the primary admin account' }, { status: 400 });
         }

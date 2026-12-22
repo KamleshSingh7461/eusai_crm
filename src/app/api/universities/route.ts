@@ -1,3 +1,4 @@
+import { getAnySession } from '@/lib/auth-mobile';
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getServerSession } from "next-auth";
@@ -5,7 +6,7 @@ import { authOptions } from "@/lib/auth";
 
 // GET /api/universities - Fetch all universities
 export async function GET(request: NextRequest) {
-    const session = await getServerSession(authOptions);
+    const session = await getAnySession();
     if (!session || !session.user) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -108,7 +109,7 @@ const EDITABLE = ['name', 'location', 'contactPerson', 'email', 'phone', 'websit
 
 // POST /api/universities - Create new university
 export async function POST(request: NextRequest) {
-    const session = await getServerSession(authOptions);
+    const session = await getAnySession();
     if (!session || !session.user) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -144,7 +145,7 @@ export async function POST(request: NextRequest) {
 }
 // PATCH /api/universities - Update university
 export async function PATCH(request: NextRequest) {
-    const session = await getServerSession(authOptions);
+    const session = await getAnySession();
     if (!session || !session.user) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }

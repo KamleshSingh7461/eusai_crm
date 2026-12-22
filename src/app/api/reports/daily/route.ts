@@ -1,3 +1,4 @@
+import { getAnySession } from '@/lib/auth-mobile';
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { isReportWindowOpen } from '@/lib/reportWindow';
@@ -16,7 +17,7 @@ const parseDay = (value: string) => {
 
 // GET /api/reports/daily - Fetch daily reports
 export async function GET(request: NextRequest) {
-    const session = await getServerSession(authOptions);
+    const session = await getAnySession();
     if (!session || !session.user) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -157,7 +158,7 @@ export async function GET(request: NextRequest) {
 // POST /api/reports/daily - Submit daily report
 export async function POST(request: NextRequest) {
     // The report is always filed for the signed-in person; a userId in the body is ignored.
-    const session = (await getServerSession(authOptions)) || (await getMobileSession());
+    const session = await getAnySession();
     if (!session?.user) {
         return NextResponse.json({ error: 'Unauthorized', message: 'Sign in to submit your report.' }, { status: 401 });
     }

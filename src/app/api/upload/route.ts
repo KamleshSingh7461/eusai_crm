@@ -1,3 +1,4 @@
+import { getAnySession } from '@/lib/auth-mobile';
 import { NextResponse } from 'next/server';
 import { writeFile, mkdir } from 'fs/promises';
 import { join } from 'path';
@@ -22,7 +23,7 @@ const ALLOWED: Record<string, string> = {
 
 export async function POST(req: Request) {
     try {
-        const session = (await getServerSession(authOptions)) || (await getMobileSession());
+        const session = await getAnySession();
         if (!session?.user) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }

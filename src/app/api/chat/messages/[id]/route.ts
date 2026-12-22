@@ -1,3 +1,4 @@
+import { getAnySession } from '@/lib/auth-mobile';
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
@@ -9,7 +10,7 @@ export async function PATCH(
     { params }: { params: Promise<{ id: string }> }
 ) {
     try {
-        let session = await getServerSession(authOptions);
+        let session = await getAnySession();
         if (!session?.user) {
             session = await getMobileSession() as any;
         }
@@ -65,7 +66,7 @@ export async function DELETE(
     { params }: { params: Promise<{ id: string }> }
 ) {
     try {
-        let session = await getServerSession(authOptions);
+        let session = await getAnySession();
         if (!session?.user) {
             session = await getMobileSession() as any;
         }

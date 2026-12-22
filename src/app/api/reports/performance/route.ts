@@ -1,3 +1,4 @@
+import { getAnySession } from '@/lib/auth-mobile';
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getServerSession } from "next-auth";
@@ -6,7 +7,7 @@ import { getSubordinateIds } from '@/lib/hierarchy';
 
 // GET /api/reports/performance - Employee performance analytics
 export async function GET(request: NextRequest) {
-    const session = await getServerSession(authOptions);
+    const session = await getAnySession();
     if (!session || !session.user) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }

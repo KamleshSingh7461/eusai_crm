@@ -1,3 +1,4 @@
+import { getAnySession } from '@/lib/auth-mobile';
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getServerSession } from "next-auth";
@@ -7,7 +8,7 @@ import { milestoneAccess } from '@/lib/workAccess';
 
 // GET /api/milestones - Fetch milestones based on role
 export async function GET(request: NextRequest) {
-    const session = await getServerSession(authOptions);
+    const session = await getAnySession();
     if (!session || !session.user) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -98,7 +99,7 @@ export async function GET(request: NextRequest) {
 
 // POST /api/milestones - Create new milestone(s)
 export async function POST(request: NextRequest) {
-    const session = await getServerSession(authOptions);
+    const session = await getAnySession();
     if (!session || !session.user) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -224,7 +225,7 @@ export async function POST(request: NextRequest) {
 
 // PATCH /api/milestones - Update milestone
 export async function PATCH(request: NextRequest) {
-    const session = await getServerSession(authOptions);
+    const session = await getAnySession();
     if (!session || !session.user) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -283,7 +284,7 @@ export async function PATCH(request: NextRequest) {
 
 // DELETE /api/milestones - Delete milestone
 export async function DELETE(request: NextRequest) {
-    const session = await getServerSession(authOptions);
+    const session = await getAnySession();
     if (!session || !session.user) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }

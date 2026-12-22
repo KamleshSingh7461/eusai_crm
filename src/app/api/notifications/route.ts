@@ -1,3 +1,4 @@
+import { getAnySession } from '@/lib/auth-mobile';
 import { NextResponse } from 'next/server';
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
@@ -7,7 +8,7 @@ import prisma from "@/lib/prisma";
 // GET: Fetch notifications for the logged-in user
 export async function GET(request: Request) {
     try {
-        let session = await getServerSession(authOptions);
+        let session = await getAnySession();
         if (!session?.user) {
             session = await getMobileSession() as any;
         }
@@ -43,7 +44,7 @@ export async function GET(request: Request) {
 // PATCH: Mark one or all notifications as read
 export async function PATCH(request: Request) {
     try {
-        const session = await getServerSession(authOptions);
+        const session = await getAnySession();
         if (!session || !session.user) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
@@ -86,7 +87,7 @@ export async function PATCH(request: Request) {
 // DELETE: Clear all notifications or a specific one
 export async function DELETE(request: Request) {
     try {
-        const session = await getServerSession(authOptions);
+        const session = await getAnySession();
         if (!session || !session.user) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }

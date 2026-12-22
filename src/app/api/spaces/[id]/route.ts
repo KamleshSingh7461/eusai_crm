@@ -1,3 +1,4 @@
+import { getAnySession } from '@/lib/auth-mobile';
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getServerSession } from "next-auth";
@@ -25,7 +26,7 @@ export async function GET(
             return NextResponse.json({ error: 'Missing space ID' }, { status: 400 });
         }
 
-        const session = await getServerSession(authOptions);
+        const session = await getAnySession();
         if (!session || !session.user) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
@@ -161,7 +162,7 @@ export async function PUT(
             return NextResponse.json({ error: 'Missing space ID' }, { status: 400 });
         }
 
-        const session = await getServerSession(authOptions);
+        const session = await getAnySession();
         if (!session || !session.user) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }

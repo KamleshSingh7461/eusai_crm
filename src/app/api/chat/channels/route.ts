@@ -1,3 +1,4 @@
+import { getAnySession } from '@/lib/auth-mobile';
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
@@ -6,7 +7,7 @@ import { getMobileSession } from '@/lib/auth-mobile';
 
 export async function GET() {
     try {
-        let session = await getServerSession(authOptions);
+        let session = await getAnySession();
         
         // Fallback for Flutter Mobile App (Bearer Token)
         if (!session?.user) {
@@ -200,7 +201,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
     try {
-        let session = await getServerSession(authOptions);
+        let session = await getAnySession();
         if (!session?.user) {
             session = await getMobileSession() as any;
         }

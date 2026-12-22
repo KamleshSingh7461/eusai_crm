@@ -37,6 +37,9 @@
     "**/*.mts"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    "eusai_app",
+    "eusai_messenger_app",
+    "mobile"
   ]
 }

@@ -1,3 +1,4 @@
+import { getAnySession } from '@/lib/auth-mobile';
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
@@ -10,7 +11,7 @@ const EDITORS = ['DIRECTOR', 'ADMIN'];
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 async function currentUser() {
-    const session = (await getServerSession(authOptions)) || (await getMobileSession());
+    const session = await getAnySession();
     return session?.user ? (session.user as any) : null;
 }
 

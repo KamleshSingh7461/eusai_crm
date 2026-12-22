@@ -1,6 +1,8 @@
 import { headers } from 'next/headers';
 import { DEV_MOBILE_TOKEN, devShortcutsAllowed, verifyMobileToken } from '@/lib/mobileToken';
 import prisma from '@/lib/prisma';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
 
 export async function getMobileSession() {
     const headerList = await headers();
@@ -25,7 +27,7 @@ export async function getMobileSession() {
         // CRITICAL: Check DB for suspension status
         const user = await prisma.user.findUnique({
             where: { id: decoded.id },
-            select: { id: true, email: true, role: true, isSuspended: true }
+            select: { id: true, email: true, name: true, image: true, role: true, isSuspended: true }
         });
 
         if (!user || user.isSuspended) {
@@ -37,10 +39,17 @@ export async function getMobileSession() {
             user: {
                 id: user.id,
                 email: user.email,
+                name: user.name,
+                image: user.image,
                 role: user.role
             }
         };
     } catch (e) {
         return null;
     }
+}
+
+/** The signed-in session from either the web cookie or a mobile Bearer token. */
+export async function getAnySession(): Promise<any> {
+    return (await getServerSession(authOptions)) || (await getMobileSession());
 }

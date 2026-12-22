@@ -1,3 +1,4 @@
+import { getAnySession } from '@/lib/auth-mobile';
 import { getServerSession } from 'next-auth';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
@@ -10,7 +11,7 @@ import { buildTeamFocus } from '@/lib/teamFocus';
  * their team has open work. Team leaders don't manage departments.
  */
 export async function GET() {
-    const session = await getServerSession(authOptions);
+    const session = await getAnySession();
     if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const { id: userId, role } = session.user as any;

@@ -1,3 +1,4 @@
+import { getAnySession } from '@/lib/auth-mobile';
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
@@ -12,7 +13,7 @@ const PAGE = 200;
 
 export async function GET(req: Request) {
     try {
-        let session = await getServerSession(authOptions);
+        let session = await getAnySession();
         if (!session?.user) {
             session = await getMobileSession() as any;
         }
@@ -86,7 +87,7 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
     try {
-        let session = await getServerSession(authOptions);
+        let session = await getAnySession();
         if (!session?.user) {
             session = await getMobileSession() as any;
         }

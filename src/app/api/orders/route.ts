@@ -1,3 +1,4 @@
+import { getAnySession } from '@/lib/auth-mobile';
 
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
@@ -6,7 +7,7 @@ import { authOptions } from "@/lib/auth";
 
 // GET /api/orders - List orders (optionally filtered by universityId)
 export async function GET(request: Request) {
-    const session = await getServerSession(authOptions);
+    const session = await getAnySession();
     if (!session) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -44,7 +45,7 @@ export async function GET(request: Request) {
 
 // POST /api/orders - Create a new order
 export async function POST(request: Request) {
-    const session = await getServerSession(authOptions);
+    const session = await getAnySession();
     if (!session) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }

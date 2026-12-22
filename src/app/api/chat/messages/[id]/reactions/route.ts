@@ -1,3 +1,4 @@
+import { getAnySession } from '@/lib/auth-mobile';
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
@@ -8,7 +9,7 @@ import { getChannelAccess } from '@/lib/chatAccess';
 // POST /api/chat/messages/:id/reactions  { emoji } : toggles the caller's reaction.
 // Stored in ChatMessage.reactions as { "👍": ["userId", ...], ... }.
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
-    let session = await getServerSession(authOptions);
+    let session = await getAnySession();
     if (!session?.user) session = await getMobileSession() as any;
     if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 

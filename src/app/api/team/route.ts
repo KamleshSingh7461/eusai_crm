@@ -1,3 +1,4 @@
+import { getAnySession } from '@/lib/auth-mobile';
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getServerSession } from "next-auth";
@@ -7,7 +8,7 @@ import { allowedSignInDomains } from '@/lib/companyDomains';
 
 // GET /api/team - Fetch all users with hierarchy info
 export async function GET(request: NextRequest) {
-    const session = await getServerSession(authOptions);
+    const session = await getAnySession();
     if (!session || !session.user) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -160,7 +161,7 @@ export async function GET(request: NextRequest) {
 
 // POST /api/team - Invite/Create User
 export async function POST(request: NextRequest) {
-    const session = await getServerSession(authOptions);
+    const session = await getAnySession();
 
     if (!session || !session.user) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -312,7 +313,7 @@ export async function POST(request: NextRequest) {
 
 // PUT /api/team - Update User Hierarchy/Role/Spaces
 export async function PUT(request: NextRequest) {
-    const session = await getServerSession(authOptions);
+    const session = await getAnySession();
 
     if (!session || !session.user) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -442,7 +443,7 @@ export async function PUT(request: NextRequest) {
 
 // DELETE /api/team - Permanently Delete User (Director only)
 export async function DELETE(request: NextRequest) {
-    const session = await getServerSession(authOptions);
+    const session = await getAnySession();
     if (!session || !session.user) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }

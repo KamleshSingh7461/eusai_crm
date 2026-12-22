@@ -1,3 +1,4 @@
+import { getAnySession } from '@/lib/auth-mobile';
 import { NextResponse } from 'next/server';
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
@@ -6,7 +7,7 @@ import prisma from "@/lib/prisma";
 
 export async function POST(request: Request) {
     try {
-        let session = await getServerSession(authOptions);
+        let session = await getAnySession();
         if (!session?.user) {
             session = await getMobileSession() as any;
         }

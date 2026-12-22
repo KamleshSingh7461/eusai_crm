@@ -1,3 +1,4 @@
+import { getAnySession } from '@/lib/auth-mobile';
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
@@ -8,7 +9,7 @@ import prisma from '@/lib/prisma';
 const LEADERS = ['DIRECTOR', 'MANAGER', 'TEAM_LEADER'];
 
 async function requireUser() {
-    const session = await getServerSession(authOptions);
+    const session = await getAnySession();
     return session?.user ? (session.user as any) : null;
 }
 

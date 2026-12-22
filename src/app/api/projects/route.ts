@@ -1,3 +1,4 @@
+import { getAnySession } from '@/lib/auth-mobile';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getServerSession } from "next-auth";
@@ -8,7 +9,7 @@ export const dynamic = 'force-dynamic';
 
 export async function POST(request: Request) {
     // Only Directors and Managers create projects (the same people the New project menu is shown to).
-    const session = await getServerSession(authOptions);
+    const session = await getAnySession();
     const creator = session?.user as any;
     if (!creator?.id) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     if (!['DIRECTOR', 'MANAGER', 'ADMIN'].includes(String(creator.role || '').toUpperCase())) {
@@ -57,7 +58,7 @@ export async function POST(request: Request) {
 }
 
 export async function GET(request: Request) {
-    const session = await getServerSession(authOptions);
+    const session = await getAnySession();
     if (!session || !session.user) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -188,7 +189,7 @@ export async function GET(request: Request) {
     }
 }
 export async function DELETE(request: Request) {
-    const session = await getServerSession(authOptions);
+    const session = await getAnySession();
     if (!session || !session.user) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }

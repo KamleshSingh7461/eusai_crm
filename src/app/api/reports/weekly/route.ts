@@ -1,3 +1,4 @@
+import { getAnySession } from '@/lib/auth-mobile';
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { countWorkingDays, dayKey, getHolidays } from '@/lib/workdays';
@@ -8,7 +9,7 @@ import { getSubordinateIds } from '@/lib/hierarchy';
 
 // GET /api/reports/weekly - Fetch weekly reports
 export async function GET(request: NextRequest) {
-    const session = await getServerSession(authOptions);
+    const session = await getAnySession();
     if (!session || !session.user) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -71,7 +72,7 @@ export async function POST(request: NextRequest) {
         // or the person themselves may generate one.
         const fromScheduler = !!process.env.CRON_SECRET && request.headers.get('authorization') === `Bearer ${process.env.CRON_SECRET}`;
         if (!fromScheduler) {
-            const session = (await getServerSession(authOptions)) || (await getMobileSession());
+            const session = await getAnySession();
             const me = session?.user as any;
             if (!me?.id) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
             const role = String(me.role || '').toUpperCase();
