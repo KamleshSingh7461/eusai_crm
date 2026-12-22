@@ -1,5 +1,6 @@
 import { withAuth, type NextRequestWithAuth } from "next-auth/middleware"
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server"
+import { DEMO_HEADER, DEMO_ORIGIN, isDemoToken } from "@/lib/demo"
 
 // Signed-in pages, plus the public ID card verification pages.
 //
@@ -67,6 +68,13 @@ export default function middleware(req: NextRequest, event: NextFetchEvent) {
             return privateHeaders(NextResponse.rewrite(url, verifyRequest(req)));
         }
         return new NextResponse('Not found', { status: 404, headers: { 'X-Robots-Tag': 'noindex', 'Cache-Control': 'no-store' } });
+    }
+
+    // app store reviewers: the demo copy answers, never this one
+    if (path.startsWith('/api/') && !req.headers.has(DEMO_HEADER) && isDemoToken(req.headers.get('authorization'))) {
+        const headers = new Headers(req.headers);
+        headers.set(DEMO_HEADER, '1');
+        return NextResponse.rewrite(new URL(path + req.nextUrl.search, DEMO_ORIGIN), { request: { headers } });
     }
 
     if (path === '/verify' || path.startsWith('/verify/')) return privateHeaders(NextResponse.next(verifyRequest(req)));

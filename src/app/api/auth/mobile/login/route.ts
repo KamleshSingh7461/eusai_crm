@@ -1,3 +1,4 @@
+import { DEMO_HEADER, DEMO_ORIGIN, isDemoEmail } from '@/lib/demo';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
@@ -10,6 +11,17 @@ export async function POST(req: Request) {
 
         if (!email || !password) {
             return NextResponse.json({ error: 'Missing credentials' }, { status: 400 });
+        }
+        // app store reviewers sign in to the separate demo copy
+        if (isDemoEmail(email) && !req.headers.has(DEMO_HEADER)) {
+            const res = await fetch(`${DEMO_ORIGIN}/api/auth/mobile/login`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', [DEMO_HEADER]: '1', 'x-forwarded-for': ipOf(req.headers) },
+                body: JSON.stringify({ email, password }),
+                signal: AbortSignal.timeout(15000),
+            }).catch(() => null);
+            if (!res) return NextResponse.json({ error: 'The demo is not running right now.' }, { status: 503 });
+            return NextResponse.json(await res.json(), { status: res.status });
         }
         // password guessing: 10 tries per address and 30 per connection every 15 minutes
         if (!allowAuthAttempt('login', String(email), ipOf(req.headers), 10, 30)) {

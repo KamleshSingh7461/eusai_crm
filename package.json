@@ -15,6 +15,8 @@
     "start": "next start",
     "start:local": "node scripts/env.mjs local next start",
     "start:staging": "node scripts/env.mjs staging next start",
+    "demo:setup": "node scripts/demo.mjs setup",
+    "demo:start": "node scripts/demo.mjs start",
     "start:production": "node scripts/env.mjs production next start",
     "lint": "eslint",
     "services:up": "docker compose up -d --wait",
