@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import prisma from '@/lib/prisma';
+import { safeUser } from '@/lib/safeUser';
 
 // Helper to check if user is DIRECTOR
 async function checkAdmin() {
@@ -38,7 +39,7 @@ export async function GET() {
             },
             orderBy: { createdAt: 'desc' }
         });
-        return NextResponse.json(users);
+        return NextResponse.json(users.map(safeUser));
     } catch (error) {
         return NextResponse.json({ error: 'Failed to fetch users' }, { status: 500 });
     }
@@ -65,7 +66,7 @@ export async function PUT(req: NextRequest) {
             }
         });
 
-        return NextResponse.json(updatedUser);
+        return NextResponse.json(safeUser(updatedUser));
     } catch (error) {
         return NextResponse.json({ error: 'Update failed' }, { status: 500 });
     }

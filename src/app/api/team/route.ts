@@ -1,6 +1,7 @@
 import { getAnySession } from '@/lib/auth-mobile';
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { safeUser } from '@/lib/safeUser';
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { sendEmail } from '@/lib/email';
@@ -239,7 +240,7 @@ export async function POST(request: NextRequest) {
                     name: body.name || existingUser.name
                 }
             });
-            return NextResponse.json(updatedUser);
+            return NextResponse.json(safeUser(updatedUser));
         }
 
         // Create new user (Invite)
@@ -304,7 +305,7 @@ export async function POST(request: NextRequest) {
             html: emailHtml
         });
 
-        return NextResponse.json(newUser);
+        return NextResponse.json(safeUser(newUser));
     } catch (error) {
         console.error('Failed to invite user:', error);
         return NextResponse.json({ error: 'Failed to invite user' }, { status: 500 });
@@ -400,7 +401,7 @@ export async function PUT(request: NextRequest) {
                 });
             });
 
-            return NextResponse.json(updatedUser);
+            return NextResponse.json(safeUser(updatedUser));
         }
 
         // Managers can only assign their own managed spaces
@@ -434,7 +435,7 @@ export async function PUT(request: NextRequest) {
             }
         });
 
-        return NextResponse.json(updatedUser);
+        return NextResponse.json(safeUser(updatedUser));
     } catch (error) {
         console.error('Failed to update user:', error);
         return NextResponse.json({ error: 'Failed to update user' }, { status: 500 });
