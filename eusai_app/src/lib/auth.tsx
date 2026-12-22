@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { api, ApiError, clearToken, loadToken, saveToken, send, setUnauthorizedHandler } from './api';
+import { googleSignIn } from './google';
 import { stopNotifications } from './reminders';
 import { accessFor, type Access } from './roles';
 
@@ -11,6 +12,7 @@ interface AuthValue {
   offline: boolean;
   retry: () => void;
   signIn: (email: string, password: string) => Promise<void>;
+  signInWithGoogle: () => Promise<boolean>;
   signOut: () => Promise<void>;
 }
 const Ctx = createContext<AuthValue>(null as any);
@@ -57,6 +59,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await enter(r.user);
   }, [enter]);
 
+  /** False when the person closed the Google page without signing in. */
+  const signInWithGoogle = useCallback(async () => {
+    const r = await googleSignIn();
+    if (!r) return false;
+    await saveToken(r.token);
+    await enter(r.user);
+    return true;
+  }, [enter]);
+
   const access = useMemo(() => accessFor(user?.role, isHr), [user?.role, isHr]);
-  return <Ctx.Provider value={{ user, access, loading, offline, retry, signIn, signOut }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ user, access, loading, offline, retry, signIn, signInWithGoogle, signOut }}>{children}</Ctx.Provider>;
 }

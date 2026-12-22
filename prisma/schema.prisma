@@ -71,6 +71,10 @@ model User {
   // Chat Relations
   chatChannels ChatChannel[] @relation("ChannelMembers")
   chatMessages ChatMessage[]
+  chatBlocks   ChatBlock[]  @relation("Blocker")
+  blockedIn    ChatBlock[]  @relation("Blocked")
+  reportsMade  ChatReport[] @relation("ReportReporter")
+  reportsAbout ChatReport[] @relation("ReportSender")
   pushSubscriptions PushSubscription[]
   fcmTokens FcmToken[]
 
@@ -637,6 +641,8 @@ model ChatMessage {
   attachments Json?       // Array of URLs/metadata
   reactions   Json?       // Emoji mappings
   isSystem    Boolean     @default(false)
+  reports     ChatReport[]
+  removedAt   DateTime?   // set when a Director removes a reported message: hidden from chat, never erased
   
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @default(now()) @updatedAt
@@ -651,4 +657,39 @@ model Holiday {
   createdById String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+}
+
+// One person hiding another in chat. The rules are in src/lib/chatSafety.ts.
+model ChatBlock {
+  id        String   @id @default(uuid())
+  blockerId String
+  blocker   User     @relation("Blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blockedId String
+  blocked   User     @relation("Blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([blockerId, blockedId])
+  @@index([blockedId])
+}
+
+// A reported chat message, with a copy of what it said. Reviewed by Directors.
+model ChatReport {
+  id          String       @id @default(uuid())
+  messageId   String?
+  message     ChatMessage? @relation(fields: [messageId], references: [id], onDelete: SetNull)
+  reporterId  String
+  reporter    User         @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  senderId    String
+  sender      User         @relation("ReportSender", fields: [senderId], references: [id], onDelete: Cascade)
+  channelName String? // empty for direct messages
+  content     String
+  attachments Json?
+  reason      String // HARASSMENT, HATE, SEXUAL, THREAT, SPAM, OTHER
+  status      String       @default("OPEN") // OPEN, REMOVED, DISMISSED
+  handledById String?
+  handledAt   DateTime?
+  createdAt   DateTime     @default(now())
+
+  @@unique([messageId, reporterId])
+  @@index([status, createdAt])
 }

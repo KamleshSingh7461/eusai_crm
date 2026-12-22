@@ -32,7 +32,7 @@ const authMiddleware = withAuth(
 )
 
 // open without signing in on the CRM's own address
-const PUBLIC = /^\/(login|privacy|terms|verify)(\/|$)|^\/(api|uploads)\//;
+const PUBLIC = /^\/(login|privacy|terms|support|mobile-signin|verify)(\/|$)|^\/(api|uploads)\//;
 const STATIC_FILE = /\.(?:png|jpg|jpeg|gif|svg|webp|pdf|ico|txt|apk|exe|zip)$/i;
 
 // tells the root layout to render the page bare (no CRM shell, no sign-in session)

@@ -25,6 +25,7 @@ function Root() {
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }}>
       <Stack.Protected guard={!!user}><Stack.Screen name="(app)" /></Stack.Protected>
+      <Stack.Screen name="google" />
       <Stack.Protected guard={!user}><Stack.Screen name="login" /><Stack.Screen name="forgot" /></Stack.Protected>
     </Stack>
   );

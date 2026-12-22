@@ -4,6 +4,9 @@ import { router } from 'expo-router';
 import { send } from '@/lib/api';
 import { due, humanize, PRIORITY } from '@/lib/format';
 import { attempt, Avatar, Badge, Button, c, Card, Icon, ModuleIcon, Item, Progress, Row, T, toast, tone, type IconName } from './index';
+import { askAi, useAiConsent } from '@/lib/ai';
+import { AiConsent } from './AiConsent';
+import { BottomSheet } from './BottomSheet';
 import { Markdown } from './Markdown';
 
 const STATUS_ICON: Record<string, IconName> = { TODO: 'ellipse-outline', IN_PROGRESS: 'play-circle', REVIEW: 'eye', DONE: 'checkmark-circle' };
@@ -46,15 +49,18 @@ export const MilestoneItem = ({ m, onPress }: { m: any; onPress?: () => void }) 
 export function AiSummary() {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const { allowed, setAllowed } = useAiConsent();
   const run = async () => {
     setBusy(true);
-    await attempt(async () => { setText((await send('POST', '/api/gemini/chat', { message: 'SYSTEM_SUMMARY_REQUEST: Provide a brief, 3-sentence high-level executive summary of the current state based on the live data provided in your context. Focus on critical risks or standout progress.', history: [] })).reply); });
+    await attempt(async () => { setText(await askAi('SYSTEM_SUMMARY_REQUEST: Provide a brief, 3-sentence high-level executive summary of the current state based on the live data provided in your context. Focus on critical risks or standout progress.')); });
     setBusy(false);
   };
   return (
     <Card style={{ gap: 12, paddingBottom: 10 }}>
-      <Row style={{ gap: 14 }}><ModuleIcon icon="sparkles" /><View style={{ flex: 1 }}><T style={{ fontWeight: '600' }}>AI summary</T>{!text && <T v="small">What stands out today, in three sentences.</T>}</View><Button small kind="plain" title={text ? 'Refresh' : 'Summarise'} busy={busy} onPress={run} /></Row>
+      <Row style={{ gap: 14 }}><ModuleIcon icon="sparkles" /><View style={{ flex: 1 }}><T style={{ fontWeight: '600' }}>AI summary</T>{!text && <T v="small">What stands out today, in three sentences.</T>}</View><Button small kind="plain" title={text ? 'Refresh' : 'Summarise'} busy={busy} disabled={allowed === null} onPress={() => (allowed ? run() : setAsking(true))} /></Row>
       {!!text && <Markdown text={text} />}
+      <BottomSheet open={asking} onClose={() => setAsking(false)}><View style={{ paddingHorizontal: 20 }}><AiConsent onAllow={() => { setAllowed(true); setAsking(false); run(); }} onDecline={() => setAsking(false)} /></View></BottomSheet>
     </Card>
   );
 }

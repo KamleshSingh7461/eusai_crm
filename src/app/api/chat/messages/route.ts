@@ -6,7 +6,8 @@ import prisma from '@/lib/prisma';
 import { sendPushNotification } from '@/lib/webPush';
 import { sendMobilePush } from '@/lib/fcm';
 import { getMobileSession } from '@/lib/auth-mobile';
-import { canAnnounce, getChannelAccess } from '@/lib/chatAccess';
+import { canAnnounce, getChannelAccess, isAnnouncementChannel } from '@/lib/chatAccess';
+import { blockersOf, directIsBlocked, hiddenSenders } from '@/lib/chatSafety';
 
 const senderSelect = { id: true, name: true, email: true, image: true, role: true };
 const PAGE = 200;
@@ -34,10 +35,13 @@ export async function GET(req: Request) {
             return NextResponse.json({ messages: [] });
         }
 
-        const { canRead } = await getChannelAccess(channelId, (session.user as any).id, (session.user as any).role);
+        const { channel, canRead } = await getChannelAccess(channelId, (session.user as any).id, (session.user as any).role);
         if (!canRead) {
             return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
         }
+
+        const hidden = await hiddenSenders(channel, (session.user as any).id);
+        const visible = { removedAt: null, ...(hidden.length ? { senderId: { notIn: hidden } } : {}) };
 
         // Paging (all optional, so older clients keep working):
         //   after=<ISO date>  only messages newer than this (cheap polling)
@@ -50,7 +54,7 @@ export async function GET(req: Request) {
 
         if (after) {
             const messages = await prisma.chatMessage.findMany({
-                where: { channelId, OR: [{ createdAt: { gt: new Date(after) } }, { updatedAt: { gt: new Date(after) } }] },
+                where: { channelId, ...visible, OR: [{ createdAt: { gt: new Date(after) } }, { updatedAt: { gt: new Date(after) } }] },
                 include: { sender: { select: senderSelect } },
                 orderBy: { createdAt: 'asc' },
                 take: 500,
@@ -61,7 +65,7 @@ export async function GET(req: Request) {
         // No paging parameters at all = an older client (the mobile app): full history, oldest first, exactly as before.
         if (!before && !searchParams.get('limit')) {
             const messages = await prisma.chatMessage.findMany({
-                where: { channelId },
+                where: { channelId, ...visible },
                 include: { sender: { select: senderSelect } },
                 orderBy: { createdAt: 'asc' },
             });
@@ -69,7 +73,7 @@ export async function GET(req: Request) {
         }
 
         const page = await prisma.chatMessage.findMany({
-            where: { channelId, ...(before ? { createdAt: { lt: new Date(before) } } : {}) },
+            where: { channelId, ...visible, ...(before ? { createdAt: { lt: new Date(before) } } : {}) },
             include: { sender: { select: senderSelect } },
             orderBy: { createdAt: 'desc' },
             take: limit + 1,
@@ -167,6 +171,9 @@ export async function POST(req: Request) {
             if (!canPost) {
                 return NextResponse.json({ error: 'You can’t post in this conversation' }, { status: 403 });
             }
+            if (await directIsBlocked(targetChannelId, userId)) {
+                return NextResponse.json({ error: 'You can’t send messages in this conversation' }, { status: 403 });
+            }
         }
 
         const message = await prisma.chatMessage.create({
@@ -193,7 +200,8 @@ export async function POST(req: Request) {
         });
 
         // --- Push Notifications: Notify all other channel members ---
-        const otherMembers = channel.members.filter(m => m.id !== userId);
+        const muted = isAnnouncementChannel(channel.name) ? new Set<string>() : await blockersOf(userId);
+        const otherMembers = channel.members.filter(m => m.id !== userId && !muted.has(m.id));
         const isDM = channel.type === 'DIRECT';
         const notifTitle = isDM ? `New message from ${senderName}` : `${senderName} in #${channel.name || 'channel'}`;
         const notifBody = content.length > 100 ? content.substring(0, 97) + '...' : content;
@@ -207,6 +215,7 @@ export async function POST(req: Request) {
                 const mentionMatch = mention.match(/user:([^\)]+)\)/);
                 if (mentionMatch) {
                     const mentionedUserId = mentionMatch[1];
+                    if (muted.has(mentionedUserId)) continue;
                     mentionedUserIds.add(mentionedUserId);
                     await prisma.notification.create({
                         data: {

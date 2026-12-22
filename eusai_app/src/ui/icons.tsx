@@ -38,6 +38,7 @@ import FlagIcon from 'lucide-react-native/icons/flag';
 import FlameIcon from 'lucide-react-native/icons/flame';
 import FolderOpenIcon from 'lucide-react-native/icons/folder-open';
 import FunnelIcon from 'lucide-react-native/icons/funnel';
+import BanIcon from 'lucide-react-native/icons/ban';
 import GraduationCapIcon from 'lucide-react-native/icons/graduation-cap';
 import HourglassIcon from 'lucide-react-native/icons/hourglass';
 import HouseIcon from 'lucide-react-native/icons/house';
@@ -178,6 +179,7 @@ const ICONS = {
   'trophy': TrophyIcon,
   'videocam': VideoIcon,
   'videocam-outline': VideoIcon,
+  'ban': BanIcon,
   'wallet': WalletIcon,
   'wallet-outline': WalletIcon,
   'warning': TriangleAlertIcon,

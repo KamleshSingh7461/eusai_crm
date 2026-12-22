@@ -4,6 +4,8 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import prisma from '@/lib/prisma';
 import { getMobileSession } from '@/lib/auth-mobile';
+import { blockedBy } from '@/lib/chatSafety';
+import { isAnnouncementChannel } from '@/lib/chatAccess';
 
 export async function GET() {
     try {
@@ -58,6 +60,7 @@ export async function GET() {
                 },
                 // newest message, for previews and unread badges
                 messages: {
+                    where: { removedAt: null },
                     take: 1,
                     orderBy: { createdAt: 'desc' },
                     select: { content: true, createdAt: true, attachments: true, sender: { select: { id: true, name: true } } }
@@ -65,6 +68,18 @@ export async function GET() {
             },
             orderBy: { updatedAt: 'desc' }
         });
+
+        // previews skip people this person has blocked, except in direct messages and announcements
+        const blocked = await blockedBy(userId);
+        if (blocked.length) await Promise.all(channels.map(async ch => {
+            if (ch.type === 'DIRECT' || isAnnouncementChannel(ch.name) || !blocked.includes(ch.messages[0]?.sender.id)) return;
+            ch.messages = await prisma.chatMessage.findMany({
+                where: { channelId: ch.id, removedAt: null, senderId: { notIn: blocked } },
+                take: 1,
+                orderBy: { createdAt: 'desc' },
+                select: { content: true, createdAt: true, attachments: true, sender: { select: { id: true, name: true } } },
+            });
+        }));
 
         // 2. Fetch Spaces
         const spaces = await prisma.space.findMany({

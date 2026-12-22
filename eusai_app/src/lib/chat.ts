@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+export const REPORT_REASONS: Record<string, string> = { HARASSMENT: 'Harassment or bullying', HATE: 'Hate or discrimination', SEXUAL: 'Sexual content', THREAT: 'Threat or violence', SPAM: 'Spam or scam', OTHER: 'Something else' };
 export const plain = (s: string) => s.replace(/@\[([^\]]+)\]\(user:[^)]+\)/g, '@$1');
 export const isAnnouncement = (ch: any) => ch?.id === 'sys-announcements' || /announcement|broadcast/i.test(ch?.name || '');
 export const channelName = (ch: any, meId: string) => (ch.type === 'DIRECT' ? ch.members.find((m: any) => m.id !== meId)?.name || 'Direct message' : ch.name || 'Group');

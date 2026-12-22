@@ -4,11 +4,11 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMe } from '@/lib/auth';
 import { send } from '@/lib/api';
-import { channelName, isAnnouncement, loadSeen, markSeen, plain, useSeen } from '@/lib/chat';
+import { channelName, isAnnouncement, loadSeen, markSeen, plain, REPORT_REASONS, useSeen } from '@/lib/chat';
 import { useApi } from '@/lib/useApi';
 import { ageMs, dayKey, dayName, fmtTime, plural } from '@/lib/format';
 import { openLink, pickAndUpload, type Uploaded } from '@/lib/pick';
-import { attempt, Avatar, Button, c, confirm, Empty, hueFor, Icon, IconButton, ModuleIcon, Img, PersonRow, Row, Sheet, T, Wrap, type IconName } from '@/ui';
+import { attempt, Avatar, Button, c, confirm, Empty, hueFor, Icon, IconButton, ModuleIcon, Img, PersonRow, Row, Sheet, T, toast, Wrap, type IconName } from '@/ui';
 import { BottomSheet } from '@/ui/BottomSheet';
 import { tick } from '@/ui/brand';
 import { font, SOLID } from '@/ui/theme';
@@ -27,6 +27,7 @@ function Conversation({ id }: { id: string }) {
   const [limit, setLimit] = useState(50);
   const q = useApi(`/api/chat/messages?channelId=${id}&limit=${limit}`, 4000, true);
   const channels = useApi('/api/chat/channels');
+  const blocks = useApi('/api/chat/blocks');
   const seen = useSeen();
   const [text, setText] = useState('');
   const [files, setFiles] = useState<Uploaded[]>([]);
@@ -36,6 +37,7 @@ function Conversation({ id }: { id: string }) {
   const [picked, setPicked] = useState<any>(null);
   const [editing, setEditing] = useState<any>(null);
   const [members, setMembers] = useState(false);
+  const [reporting, setReporting] = useState<any>(null);
   const [attaching, setAttaching] = useState(false);
   const next = useRef<(() => void) | null>(null);
   const input = useRef<React.ComponentRef<typeof TextInput>>(null);
@@ -83,6 +85,14 @@ function Conversation({ id }: { id: string }) {
   };
   const attach = async (photo: boolean) => { setUploading(true); await attempt(async () => { const f = await pickAndUpload(photo); if (f) setFiles(x => [...x, f]); }); setUploading(false); };
   const react = useCallback((m: any, emoji: string) => { tick(); attempt(() => send('POST', `/api/chat/messages/${m.id}/reactions`, { emoji })).then(reload); }, [reload]);
+  const isBlocked = (who?: string) => !!blocks.data?.blocked.some((b: any) => b.id === who);
+  const setBlocked = (p: { id: string; name?: string }, block: boolean) => attempt(async () => {
+    await send(block ? 'POST' : 'DELETE', '/api/chat/blocks', { userId: p.id });
+    await Promise.all([blocks.reload(), reload()]);
+    toast(block ? `${p.name || 'Person'} is blocked` : `${p.name || 'Person'} is unblocked`);
+  });
+  const askBlock = (p: { id: string; name?: string }) => confirm(`Block ${p.name || 'this person'}?`, "You won't be able to message each other, and their messages in groups will be hidden from you. Announcements still show. They aren't told.", 'Block', () => setBlocked(p, true));
+  const report = (reason: string) => { const m = reporting; setReporting(null); attempt(async () => { await send('POST', '/api/chat/reports', { messageId: m.id, reason }); toast('Reported. A Director will review it.'); }); };
   const hold = useCallback((m: any) => { tick(); setPicked(m); }, []);
 
   // typing "@is" offers matching people above the message box
@@ -117,7 +127,7 @@ function Conversation({ id }: { id: string }) {
       )}
 
       <View style={{ backgroundColor: c.bg, paddingHorizontal: 10, paddingTop: 8, paddingBottom: Math.max(10, insets.bottom), gap: 8 }}>
-        {!canPost ? <T v="sub" style={{ textAlign: 'center', paddingVertical: 8 }}>{me.role === 'MANAGEMENT' ? 'Your role is read-only.' : 'Only Directors and Managers can post announcements.'}</T> : <>
+        {other && isBlocked(other.id) ? <Row style={{ justifyContent: 'space-between', paddingHorizontal: 10 }}><T v="sub" style={{ flex: 1 }}>You blocked {other.name}.</T><Button small kind="plain" title="Unblock" onPress={() => setBlocked(other, false)} /></Row> : !canPost ? <T v="sub" style={{ textAlign: 'center', paddingVertical: 8 }}>{me.role === 'MANAGEMENT' ? 'Your role is read-only.' : 'Only Directors and Managers can post announcements.'}</T> : <>
           {offers.length > 0 && <View style={{ backgroundColor: c.card, borderRadius: 14, borderWidth: 1, borderColor: c.line, overflow: 'hidden' }}>{offers.map(m => <Pressable key={m.id} accessibilityRole="button" accessibilityLabel={`Mention ${m.name}`} onPress={() => mention(m)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 9, backgroundColor: pressed ? c.raised : 'transparent' })}><Avatar name={m.name} image={m.image} size={28} /><T v="sub" color={c.text}>{m.name}</T></Pressable>)}</View>}
           {editing && <Row style={{ paddingLeft: 8 }}><Icon name="create" size={16} color={c.accent} /><T v="sub" style={{ flex: 1 }}>Editing your message</T><IconButton icon="close" label="Stop editing" onPress={() => { setEditing(null); setText(''); }} /></Row>}
           {files.length > 0 && <Wrap>{files.map((f, i) => <Button small key={f.url} kind="plain" icon="close" title={f.name.slice(0, 24)} onPress={() => setFiles(files.filter((_, n) => n !== i))} />)}</Wrap>}
@@ -140,8 +150,14 @@ function Conversation({ id }: { id: string }) {
         <Row style={{ justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 10 }}>{EMOJI.map(e => <Pressable key={e} accessibilityRole="button" accessibilityLabel={`React with ${e}`} onPress={() => { react(picked, e); setPicked(null); }} style={({ pressed }) => ({ width: 50, height: 50, borderRadius: 25, backgroundColor: pressed || picked.reactions?.[e]?.includes(me.id) ? c.brand : c.raised, alignItems: 'center', justifyContent: 'center' })}><T v="number">{e}</T></Pressable>)}</Row>
         {editable && <><Action icon="create" label="Edit" onPress={() => { const m = picked; next.current = () => { setEditing(m); setText(plain(m.content)); input.current?.focus(); }; setPicked(null); }} />
           <Action icon="trash-outline" label="Delete" color={c.red} onPress={() => { const m = picked; next.current = () => confirm('Delete this message?', "This can't be undone.", 'Delete', () => { attempt(() => send('DELETE', `/api/chat/messages/${m.id}`)).then(reload); }); setPicked(null); }} /></>}
+        {picked.senderId !== me.id && <><Action icon="flag" label="Report message" color={c.red} onPress={() => { const m = picked; next.current = () => setReporting(m); setPicked(null); }} />
+          {!isBlocked(picked.senderId) && <Action icon="ban" label={`Block ${picked.sender?.name || 'this person'}`} color={c.red} onPress={() => { const m = picked; next.current = () => askBlock({ id: m.senderId, name: m.sender?.name }); setPicked(null); }} />}</>}
       </>}</BottomSheet>
-      <Sheet open={members} title="Members" onClose={() => setMembers(false)}>{people.map(m => <PersonRow key={m.id} p={m} />)}</Sheet>
+      <BottomSheet open={!!reporting} title="Why are you reporting this?" onClose={() => setReporting(null)}>
+        {Object.entries(REPORT_REASONS).map(([value, label]) => <Pressable key={value} accessibilityRole="button" onPress={() => report(value)} style={({ pressed }) => ({ paddingHorizontal: 20, height: 52, justifyContent: 'center', backgroundColor: pressed ? c.raised : 'transparent' })}><T>{label}</T></Pressable>)}
+        <T v="small" style={{ paddingHorizontal: 20, paddingTop: 8 }}>Directors see the message and that you reported it. The sender isn&apos;t told.</T>
+      </BottomSheet>
+      <Sheet open={members} title="Members" onClose={() => setMembers(false)}>{people.map(m => <PersonRow key={m.id} p={m} />)}{other && !!blocks.data && <Button kind={isBlocked(other.id) ? 'plain' : 'danger'} title={`${isBlocked(other.id) ? 'Unblock' : 'Block'} ${other.name}`} onPress={() => { setMembers(false); if (isBlocked(other.id)) setBlocked(other, false); else setTimeout(() => askBlock(other), 400); }} />}</Sheet>
     </KeyboardAvoidingView>
   );
 }

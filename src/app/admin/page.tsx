@@ -60,6 +60,14 @@ export default function AdminDashboard() {
             bg: 'bg-violet-500/10'
         },
         {
+            title: 'Reported Messages',
+            desc: 'Review chat messages people have reported',
+            icon: Shield,
+            href: '/admin/reports',
+            color: 'text-red-300',
+            bg: 'bg-red-500/10'
+        },
+        {
             title: 'Platform Health',
             desc: 'Check database and server status',
             icon: Shield,

@@ -55,7 +55,8 @@
           "color": "#5A5CE6",
           "defaultChannel": "default"
         }
-      ]
+      ],
+      "expo-web-browser"
     ],
     "scheme": "eusai",
     "backgroundColor": "#10121A",
