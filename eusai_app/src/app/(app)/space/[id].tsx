@@ -5,7 +5,7 @@ import { useAuth, useMe } from '@/lib/auth';
 import { send } from '@/lib/api';
 import { useApi } from '@/lib/useApi';
 import { ago, fmtDate, humanize, plural } from '@/lib/format';
-import { attempt, Badge, Button, c, Card, Chips, Empty, Group, IconTile, Item, PersonItem, Row, Screen, T, Wrap } from '@/ui';
+import { attempt, Badge, Button, c, Card, Chips, Empty, Group, ModuleIcon, Item, PersonItem, Row, Screen, T, Wrap } from '@/ui';
 import { ProjectForm } from '@/ui/forms';
 import { SpaceForm } from '@/ui/SpaceForm';
 import { MilestoneItem, TaskItem } from '@/ui/work';
@@ -24,7 +24,7 @@ export default function Space() {
   return (
     <Screen q={q}>{s && <>
       <Stack.Screen options={{ title: s.name }} />
-      <Row style={{ gap: 14 }}><IconTile icon="business" color={s.color} size={54} /><View style={{ flex: 1 }}><T v="title">{s.name}</T><T v="sub">{plural(s.projects.length, 'project')} · {plural(s.members.length, 'member')}</T></View></Row>
+      <Row style={{ gap: 14 }}><ModuleIcon icon="business" color={s.color} size={54} /><View style={{ flex: 1 }}><T v="title">{s.name}</T><T v="sub">{plural(s.projects.length, 'project')} · {plural(s.members.length, 'member')}</T></View></Row>
       {!!s.description && <T color={c.soft}>{s.description}</T>}
       <Wrap>
         {canManage && <Button kind="plain" icon="create-outline" title="Edit and members" onPress={() => setSheet('edit')} />}
@@ -32,7 +32,7 @@ export default function Space() {
         {!access.readOnly && <Button kind="plain" icon="add" title="Page" onPress={() => attempt(async () => { const w = await send('POST', '/api/wiki', { spaceId: id, title: 'Untitled page' }); router.push(`/wiki/${w.id}`); })} />}
       </Wrap>
       <Chips value={tab} onChange={setTab} options={[['projects', 'Projects'], ['tasks', 'Tasks'], ['milestones', 'Milestones'], ['members', 'Members'], ['pages', 'Pages'], ['activity', 'Activity']].map(([value, label]) => ({ value, label }))} />
-      {tab === 'projects' && (s.projects.length ? <Group>{s.projects.map((p: any) => <Item key={p.id} title={p.name} sub={`${p._count.tasks} tasks · ${p._count.milestones} milestones`} left={<IconTile icon="briefcase" color={c.blue} />} right={<Badge value={p.status} />} onPress={() => router.push(`/project/${p.id}`)} />)}</Group> : <Empty icon="briefcase-outline" text="No projects yet." />)}
+      {tab === 'projects' && (s.projects.length ? <Group>{s.projects.map((p: any) => <Item key={p.id} title={p.name} sub={`${p._count.tasks} tasks · ${p._count.milestones} milestones`} left={<ModuleIcon icon="briefcase" color={c.blue} />} right={<Badge value={p.status} />} onPress={() => router.push(`/project/${p.id}`)} />)}</Group> : <Empty icon="briefcase-outline" text="No projects yet." />)}
       {tab === 'tasks' && (tasks.length ? <Group>{tasks.map((t: any) => <TaskItem key={t.id} t={t} />)}</Group> : <Empty icon="checkbox-outline" text="No tasks yet." />)}
       {tab === 'milestones' && (milestones.length ? <Group>{milestones.map((m: any) => <MilestoneItem key={m.id} m={m} />)}</Group> : <Empty icon="flag-outline" text="No milestones yet." />)}
       {tab === 'members' && (s.members.length ? <Group>{s.members.map((p: any) => <PersonItem key={p.id} p={p} onPress={access.viewsAll ? () => router.push(`/person/${p.id}`) : undefined} />)}</Group> : <Empty icon="people-outline" text="No members yet." />)}

@@ -5,7 +5,7 @@ import { useAuth } from '@/lib/auth';
 import { refreshAll } from '@/lib/useApi';
 import { BottomSheet } from './BottomSheet';
 import { tick } from './brand';
-import { c, IconTile, T, toast, type IconName } from './index';
+import { c, ModuleIcon, T, toast, type IconName } from './index';
 import { ExpenseForm, IssueForm, MilestoneForm, ProjectForm, TaskForm } from './forms';
 import { MeetingForm } from './MeetingForm';
 import { SpaceForm } from './SpaceForm';
@@ -36,7 +36,7 @@ export function Create({ open, onClose }: { open: boolean; onClose: () => void }
         {items.filter(i => i[3]).map(([k, title, icon]) => (
           <Pressable key={k} accessibilityRole="button" accessibilityLabel={title} onPress={() => { tick(); next.current = () => (k === 'report' ? router.push('/report-submit') : setKind(k)); onClose(); }}
             style={({ pressed }) => ({ width: '25%', alignItems: 'center', gap: 8, paddingVertical: 12, borderRadius: 14, backgroundColor: pressed ? c.raised : 'transparent' })}>
-            <IconTile icon={icon} size={62} />
+            <ModuleIcon icon={icon} size={30} />
             <T v="small" color={c.soft} numberOfLines={1} style={{ fontWeight: '500' }}>{title}</T>
           </Pressable>
         ))}

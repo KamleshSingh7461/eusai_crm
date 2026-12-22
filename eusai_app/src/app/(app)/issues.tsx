@@ -4,7 +4,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useAuth, useMe } from '@/lib/auth';
 import { useApi } from '@/lib/useApi';
 import { ago, fmtDate, humanize, opts } from '@/lib/format';
-import { Badge, Button, c, Chips, Empty, Fab, Facts, Group, IconTile, Item, Screen, Search, Sheet, T, Tiles, tone, Wrap } from '@/ui';
+import { Badge, Button, c, Chips, Empty, Fab, Facts, Group, ModuleIcon, Item, Screen, Search, Sheet, T, Tiles, tone, Wrap } from '@/ui';
 import { IssueForm } from '@/ui/forms';
 
 export default function Issues() {
@@ -26,7 +26,7 @@ export default function Issues() {
         {m && <Tiles items={[{ label: 'Active', value: m.activeCount, icon: 'pulse', color: c.blue, note: m.avgDaysOpen !== undefined ? `Open ${m.avgDaysOpen} days on average` : undefined }, { label: 'Critical', value: m.criticalCount, icon: 'flame', color: m.criticalCount ? c.red : c.green, note: m.criticalCount ? 'Needs action first' : 'None right now' }]} />}
         <Search value={text} onChange={setText} placeholder="Search issues" />
         <Chips value={status} onChange={setStatus} options={[{ value: 'ALL', label: 'All' }, ...opts('OPEN', 'RESOLVING', 'RESOLVED', 'CLOSED')]} />
-        {list.length > 0 && <Group>{list.map((i: any) => <Item key={i.id} title={i.title} done={['RESOLVED', 'CLOSED'].includes(i.status)} left={<IconTile icon="warning" color={tone(i.severity)} />} sub={[humanize(i.status), i.assignedTo?.name || i.reporter?.name, i.project?.name, ago(i.createdAt)].filter(Boolean).join(' · ')} right={<Badge value={i.severity} />} onPress={() => setOpen(i)} />)}</Group>}
+        {list.length > 0 && <Group>{list.map((i: any) => <Item key={i.id} title={i.title} done={['RESOLVED', 'CLOSED'].includes(i.status)} left={<ModuleIcon icon="warning" color={tone(i.severity)} />} sub={[humanize(i.status), i.assignedTo?.name || i.reporter?.name, i.project?.name, ago(i.createdAt)].filter(Boolean).join(' · ')} right={<Badge value={i.severity} />} onPress={() => setOpen(i)} />)}</Group>}
         {!list.length && <Empty icon="shield-checkmark-outline" text="No issues here." />}
       </Screen>
       <Fab label="Report issue" onPress={() => setCreating(true)} />

@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useAuth, useMe } from '@/lib/auth';
 import { useApi } from '@/lib/useApi';
 import { humanize } from '@/lib/format';
-import { Avatar, c, Hero, IconTile, Screen, Section, T, type IconName } from '@/ui';
+import { Avatar, c, Hero, ModuleIcon, Screen, Section, T, type IconName } from '@/ui';
 
 export default function Menu() {
   const { access: a } = useAuth();
@@ -21,8 +21,8 @@ export default function Menu() {
         <Avatar name={user.name || user.email} image={me?.image} size={68} /><View style={{ flex: 1, gap: 2 }}><T v="display" numberOfLines={2} maxFontSizeMultiplier={1.2}>{user.name || user.email}</T><T v="sub">{[humanize(user.role), me?.company?.legalName].filter(Boolean).join(' · ')}</T></View>
       </Pressable></Hero>
       {sections.map(([title, items]) => <Section key={title} title={title}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 18, marginTop: 8, marginHorizontal: -8 }}>{items.filter(i => i[3] !== false).map(([label, to, icon]) => (
-          <Pressable key={to} accessibilityRole="button" onPress={() => router.push(to as any)} style={({ pressed }) => ({ width: '25%', alignItems: 'center', gap: 8, transform: [{ scale: pressed ? 0.94 : 1 }] })}><IconTile icon={icon} size={64} /><T v="small" color={c.soft} numberOfLines={2} maxFontSizeMultiplier={1.15} style={{ textAlign: 'center', fontWeight: '500' }}>{label}</T></Pressable>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 26, marginTop: 14, marginHorizontal: -8 }}>{items.filter(i => i[3] !== false).map(([label, to, icon]) => (
+          <Pressable key={to} accessibilityRole="button" onPress={() => router.push(to as any)} style={({ pressed }) => ({ width: '25%', alignItems: 'center', gap: 10, transform: [{ scale: pressed ? 0.94 : 1 }] })}><ModuleIcon icon={icon} size={30} /><T v="small" color={c.soft} numberOfLines={2} maxFontSizeMultiplier={1.15} style={{ textAlign: 'center', fontWeight: '500' }}>{label}</T></Pressable>
         ))}</View>
       </Section>)}
     </Screen>

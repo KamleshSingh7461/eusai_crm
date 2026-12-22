@@ -5,7 +5,7 @@ import { send } from '@/lib/api';
 import { useApi } from '@/lib/useApi';
 import { fmtDate, money, opts } from '@/lib/format';
 import { openLink } from '@/lib/pick';
-import { Badge, Button, c, Card, Chips, Empty, Fab, Facts, Group, IconTile, Input, Item, Row, Screen, Search, Section, Select, Sheet, T, Tiles, tone } from '@/ui';
+import { Badge, Button, c, Card, Chips, Empty, Fab, Facts, Group, ModuleIcon, Input, Item, Row, Screen, Search, Section, Select, Sheet, T, Tiles, tone } from '@/ui';
 import { FormSheet } from '@/ui/forms';
 
 const STATUS = opts('PROSPECT', 'PARTNER', 'INACTIVE');
@@ -25,7 +25,7 @@ export default function Universities() {
   return <View style={{ flex: 1 }}><Screen q={q}>
     {m && <Tiles items={[{ label: 'Partners', value: m.partnerCount, icon: 'school', color: c.green, note: `${m.prospectCount} prospects` }, { label: 'Paid orders', value: money(m.paidValue), icon: 'cash', color: c.amber, note: `of ${money(m.totalValue)}` }]} />}
     <Search value={text} onChange={setText} placeholder="Search universities" /><Chips value={status} onChange={setStatus} options={[{ value: 'ALL', label: 'All' }, ...STATUS]} />
-    {list.length > 0 && <Group>{list.map(x => <Item key={x.id} title={x.name} sub={`${x.location || 'No location'} · ${x._count.milestones} milestones · ${x._count.businessOrders} orders`} left={<IconTile icon="school" color={tone(x.status)} />} right={<Badge value={x.status} />} onPress={() => setOpenId(x.id)} />)}</Group>}
+    {list.length > 0 && <Group>{list.map(x => <Item key={x.id} title={x.name} sub={`${x.location || 'No location'} · ${x._count.milestones} milestones · ${x._count.businessOrders} orders`} left={<ModuleIcon icon="school" color={tone(x.status)} />} right={<Badge value={x.status} />} onPress={() => setOpenId(x.id)} />)}</Group>}
     {!list.length && <Empty text="No universities here." />}
   </Screen>{!access.readOnly && <Fab label="Add university" onPress={() => setForm({})} />}
     {u && <Sheet open title="University" onClose={() => setOpenId(null)}><T v="title">{u.name}</T><Badge value={u.status} />{!!u.description && <T>{u.description}</T>}

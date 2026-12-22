@@ -185,8 +185,8 @@ const ICONS = {
 export type IconName = keyof typeof ICONS;
 
 /** Every icon in the app: SVG line icons from one set (Lucide), with the same stroke at any size. */
-export function Icon({ name, size = 20, color = '#fff', weight = 2, accessibilityLabel }: { name: IconName; size?: number; color?: string; weight?: number; accessibilityLabel?: string }) {
+export function Icon({ name, size = 20, color = '#fff', weight = 2, fill = 'none', accessibilityLabel }: { name: IconName; size?: number; color?: string; weight?: number; fill?: string; accessibilityLabel?: string }) {
   const Svg = ICONS[name];
-  const icon = <Svg size={size} color={color} strokeWidth={weight} absoluteStrokeWidth={size > 30} />;
+  const icon = <Svg size={size} color={color} fill={fill} strokeWidth={weight} absoluteStrokeWidth={size > 30} />;
   return accessibilityLabel ? <View accessible accessibilityRole="image" accessibilityLabel={accessibilityLabel}>{icon}</View> : icon;
 }

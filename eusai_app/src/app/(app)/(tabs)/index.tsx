@@ -5,7 +5,7 @@ import { useAuth, useMe } from '@/lib/auth';
 import { refreshAll, useApi } from '@/lib/useApi';
 import { send } from '@/lib/api';
 import { ago, due, fmtTime, greeting, humanize, money, plural, reportWindowOpen, todayLabel } from '@/lib/format';
-import { attempt, Avatar, Badge, Bars, Ring, Button, c, Card, Chips, Donut, Empty, Group, Hero, Item, Notice, Panel, PersonItem, Progress, Row, Screen, Search, T, Tiles, toast, tone, Trend, Wrap } from '@/ui';
+import { attempt, Avatar, Badge, Bars, Ring, Button, c, Card, Chips, Donut, Empty, Group, Item, Notice, Panel, PersonItem, Progress, Row, Screen, Search, T, Tiles, toast, tone, Trend, Wrap } from '@/ui';
 import { CompleteForm, ExpenseForm } from '@/ui/forms';
 import { AiSummary, MilestoneItem, ProjectCard, TaskItem } from '@/ui/work';
 import { UpNext } from '@/ui/UpNext';
@@ -21,17 +21,17 @@ export default function Home() {
 }
 
 /** The day in one sentence, beside the number that matters most to this role. */
-function Top({ value, ring, of, title, text, action, onPress, follows }: { value: number; ring: string; of?: number; title: string; text: string; action?: string; onPress?: () => void; follows: boolean }) {
+function Top({ value, ring, title, text, action, onPress }: { value: number; ring: string; title: string; text: string; action?: string; onPress?: () => void }) {
   const me = useMe();
   return (
-    <Hero follows={follows}>
+    <View style={{ gap: 18 }}>
       <T v="sub">{greeting()}, {(me.name || 'there').split(' ')[0]} · {todayLabel()}</T>
       <Row style={{ gap: 14 }}>
         <View style={{ flex: 1, gap: 8 }}><T v="display" accessibilityRole="header" maxFontSizeMultiplier={1.2}>{title}</T><T v="sub">{text}</T></View>
-        <Ring value={value} total={of} size={148} label={ring}><T v="display" maxFontSizeMultiplier={1.1}>{ring}</T></Ring>
+        <Ring value={value} size={128} label={ring}><T v="display" maxFontSizeMultiplier={1.1}>{ring}</T></Ring>
       </Row>
       {action && onPress && <Button title={action} onPress={onPress} />}
-    </Hero>
+    </View>
   );
 }
 
@@ -54,7 +54,7 @@ function Director() {
   const SPACE = [c.accent, c.blue, c.red, c.cyan, c.green];
   return (
     <Screen q={{ ...q, reload: refreshAll }}>
-      <UpNext summary={follows => <Top follows={follows} value={d.todayOff ? 100 : s.staffCount ? (sent / s.staffCount) * 100 : 100} ring={d.todayOff ? 'Off' : `${sent}/${s.staffCount}`} of={d.todayOff ? undefined : s.staffCount} title={d.todayOff ? 'No reports due today' : s.missingReports ? `${s.missingReports} still to report` : 'Everyone has reported'}
+      <UpNext summary={<Top value={d.todayOff ? 100 : s.staffCount ? (sent / s.staffCount) * 100 : 100} ring={d.todayOff ? 'Off' : `${sent}/${s.staffCount}`} title={d.todayOff ? 'No reports due today' : s.missingReports ? `${s.missingReports} still to report` : 'Everyone has reported'}
         text={d.todayOff || (s.missingReports ? 'Reports are open until 11:59\u00a0PM IST.' : 'All of today\'s reports are in.')} action="Review reports" onPress={go('/reports')} />} />
       <Chips value={tab} onChange={v => { setTab(v); setText(''); }} options={[{ value: 'overview', label: 'Overview' }, { value: 'team', label: `Staff ${d.employees.length}` }, { value: 'projects', label: `Projects ${d.projects.length}` }, { value: 'presence', label: `Online ${online}` }]} />
       {tab !== 'overview' && <Search value={text} onChange={setText} placeholder={tab === 'projects' ? 'Search projects or managers' : 'Search people'} />}
@@ -107,7 +107,7 @@ function Leader({ isManager }: { isManager: boolean }) {
   const missing = d.missingReports.length;
   return (
     <Screen q={{ ...q, reload: refreshAll }}>
-      <UpNext summary={follows => <Top follows={follows} value={d.todayOff ? 100 : s.reportsExpected ? (s.reportsSubmitted / s.reportsExpected) * 100 : 100} ring={d.todayOff ? 'Off' : `${s.reportsSubmitted}/${s.reportsExpected}`} of={d.todayOff ? undefined : s.reportsExpected} title={d.todayOff ? 'No reports due today' : missing ? `${missing} still to report` : 'Your team has reported'}
+      <UpNext summary={<Top value={d.todayOff ? 100 : s.reportsExpected ? (s.reportsSubmitted / s.reportsExpected) * 100 : 100} ring={d.todayOff ? 'Off' : `${s.reportsSubmitted}/${s.reportsExpected}`} title={d.todayOff ? 'No reports due today' : missing ? `${missing} still to report` : 'Your team has reported'}
         text={d.todayOff || (missing ? 'Your team has until 11:59\u00a0PM IST.' : 'All of today\'s reports are in.')} action="Write my daily report" onPress={go('/report-submit')} />} />
       <Tiles items={[
         { label: 'Overdue tasks', value: s.overdueTasks, icon: 'alert-circle', color: s.overdueTasks ? c.red : c.green, note: `${s.openTasks} open in your team`, onPress: go('/tasks?filter=overdue') },
@@ -147,7 +147,7 @@ function Employee() {
   const headline = d.hasSubmittedReport ? 'Your report is in' : d.todayOff ? 'No report due today' : reportWindowOpen() ? 'Your report is due' : 'Report opens at 5\u00a0PM';
   return (
     <Screen q={{ ...q, reload: refreshAll }}>
-      <UpNext summary={follows => <Top follows={follows} value={k.efficiencyScore} ring={`${k.efficiencyScore}%`} title={headline} text={`${report} Beads show tasks done in the last 30 days.`} action={d.hasSubmittedReport ? 'Update report' : 'Write daily report'} onPress={go('/report-submit')} />} />
+      <UpNext summary={<Top value={k.efficiencyScore} ring={`${k.efficiencyScore}%`} title={headline} text={`${report} The ring shows tasks done in the last 30 days.`} action={d.hasSubmittedReport ? 'Update report' : 'Write daily report'} onPress={go('/report-submit')} />} />
       <Tiles items={[
         { label: 'Report streak', value: k.streak, icon: 'flame', note: k.streak === 1 ? 'day in a row' : 'days in a row', onPress: go('/reports') },
         { label: 'Overdue', value: k.overdueMissions, icon: 'alert-circle', color: k.overdueMissions ? c.red : c.green, note: k.overdueMissions ? 'Tasks and milestones' : 'Fully up to date', onPress: go('/tasks?filter=overdue') },
@@ -166,5 +166,5 @@ function Employee() {
 }
 
 const Title = ({ text, sub, action, onPress }: { text: string; sub?: string; action?: string; onPress?: () => void }) => (
-  <Row style={{ marginTop: 26, alignItems: 'flex-end' }}><View style={{ flex: 1 }}><T v="title" accessibilityRole="header">{text}</T>{!!sub && <T v="small">{sub}</T>}</View>{action && <T v="sub" color={c.accent} accessibilityRole="button" onPress={onPress} style={{ fontWeight: '600', paddingVertical: 4 }}>{action}</T>}</Row>
+  <Row style={{ marginTop: 34, alignItems: 'flex-end' }}><View style={{ flex: 1 }}><T v="title" accessibilityRole="header">{text}</T>{!!sub && <T v="small">{sub}</T>}</View>{action && <T v="sub" color={c.accent} accessibilityRole="button" onPress={onPress} style={{ fontWeight: '600', paddingVertical: 4 }}>{action}</T>}</Row>
 );

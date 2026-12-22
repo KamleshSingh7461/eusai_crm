@@ -42,10 +42,10 @@ export default function Messages() {
       {q.loading ? <View style={{ paddingHorizontal: 20 }}><Skeleton /></View> : (
         <FlatList data={list} keyExtractor={ch => ch.id} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{ paddingBottom: DOCK + insets.bottom + 90, width: '100%', maxWidth: 760, alignSelf: 'center' }}
           refreshControl={<RefreshControl refreshing={pulling} tintColor={c.accent} colors={[c.brand]} onRefresh={pull} />}
-          ItemSeparatorComponent={Line} renderItem={({ item }) => <Conversation ch={item} meId={me.id} unread={isUnread(item, me.id, seen)} />}
+          renderItem={({ item }) => <Conversation ch={item} meId={me.id} unread={isUnread(item, me.id, seen)} />}
           ListEmptyComponent={q.data ? <Empty icon="chatbubbles-outline" text={text ? 'No conversation matches that.' : kind === 'unread' ? "You've read everything." : 'No conversations yet.'} /> : undefined} />
       )}
-      {!access.readOnly && <Pressable accessibilityRole="button" accessibilityLabel="New message" onPress={() => { tick(); setMode('new'); }} style={({ pressed }) => ({ position: 'absolute', right: 20, bottom: DOCK + insets.bottom + 18, width: 56, height: 56, borderRadius: 28, backgroundColor: SOLID.green, opacity: pressed ? 0.85 : 1, alignItems: 'center', justifyContent: 'center' })}><Icon name="create" size={22} color="#fff" /></Pressable>}
+      {!access.readOnly && <Pressable accessibilityRole="button" accessibilityLabel="New message" onPress={() => { tick(); setMode('new'); }} style={({ pressed }) => ({ position: 'absolute', right: 20, bottom: DOCK + insets.bottom + 44, width: 56, height: 56, borderRadius: 28, backgroundColor: SOLID.green, opacity: pressed ? 0.85 : 1, alignItems: 'center', justifyContent: 'center' })}><Icon name="create" size={22} color="#fff" /></Pressable>}
       <Sheet open={mode === 'new'} title="New message" onClose={() => setMode(null)}>
         {access.manager && <Button kind="plain" icon="people-outline" title="Create a group" onPress={() => setMode('group')} />}
         <Search value={find} onChange={setFind} placeholder="Search people" />
@@ -55,8 +55,6 @@ export default function Messages() {
     </View>
   );
 }
-
-const Line = () => <View style={{ height: 1, backgroundColor: c.line, marginLeft: 82, marginRight: 20 }} />;
 
 /** One line of name and time, one line of the newest message. */
 function Conversation({ ch, meId, unread }: { ch: any; meId: string; unread: boolean }) {

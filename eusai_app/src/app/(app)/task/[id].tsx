@@ -5,7 +5,7 @@ import { useAuth, useMe } from '@/lib/auth';
 import { send } from '@/lib/api';
 import { useApi } from '@/lib/useApi';
 import { ago, due, fmtDate, fmtDateTime, humanize } from '@/lib/format';
-import { attempt, Avatar, Badge, Button, c, Card, Chevron, confirm, Empty, Group, Icon, IconTile, Item, Row, Screen, Section, T, toast, tone, Wrap } from '@/ui';
+import { attempt, Avatar, Badge, Button, c, Card, Chevron, confirm, Empty, Group, Icon, ModuleIcon, Item, Row, Screen, Section, T, toast, tone, Wrap } from '@/ui';
 import { tick } from '@/ui/brand';
 import { CompleteForm, TaskForm } from '@/ui/forms';
 import { Comments } from '@/ui/Comments';
@@ -44,9 +44,9 @@ export default function TaskDetail() {
 
       <Group>
         <Item title={t.assignedTo?.name || 'Unassigned'} sub={t.assignedTo ? ['Assigned to', humanize(t.assignedTo.role)].filter(Boolean).join(' · ') : 'Assigned to'} left={<Avatar name={t.assignedTo?.name} size={38} />} right={access.viewsAll && t.userId ? <Chevron /> : undefined} onPress={access.viewsAll && t.userId ? () => router.push(`/person/${t.userId}`) : undefined} />
-        <Item title={fmtDate(t.deadline)} sub={open ? `Deadline · ${d.text}` : 'Deadline'} subColor={open && d.late ? c.red : undefined} left={<IconTile icon="calendar" color={open && d.late ? c.red : c.blue} />} />
-        <Item title={t.project?.name || 'No project'} sub="Project" left={<IconTile icon="briefcase" color={c.violet} />} right={t.project ? <Chevron /> : undefined} onPress={t.project ? () => router.push(`/project/${t.projectId || t.project.id}`) : undefined} />
-        <Item title={fmtDateTime(t.updatedAt)} sub="Last updated" left={<IconTile icon="time" color={c.grey} />} />
+        <Item title={fmtDate(t.deadline)} sub={open ? `Deadline · ${d.text}` : 'Deadline'} subColor={open && d.late ? c.red : undefined} left={<ModuleIcon icon="calendar" color={open && d.late ? c.red : c.blue} />} />
+        <Item title={t.project?.name || 'No project'} sub="Project" left={<ModuleIcon icon="briefcase" color={c.violet} />} right={t.project ? <Chevron /> : undefined} onPress={t.project ? () => router.push(`/project/${t.projectId || t.project.id}`) : undefined} />
+        <Item title={fmtDateTime(t.updatedAt)} sub="Last updated" left={<ModuleIcon icon="time" color={c.grey} />} />
       </Group>
 
       <Section title="Completion notes and evidence">{t.comments?.length ? <Comments items={t.comments} /> : <T v="sub">Notes and proof are added when the task is marked done.</T>}</Section>

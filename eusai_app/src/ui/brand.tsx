@@ -1,70 +1,55 @@
 import React, { useContext, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Image, Platform, Pressable, View } from 'react-native';
-import { useNavigation } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { Icon, type IconName } from './icons';
-import Svg, { Circle, Path } from 'react-native-svg';
-import { c, fillFor, GUTTER, OnHero, T } from './theme';
+import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import { c, GUTTER, inkFor, mix, OnHero, T } from './theme';
 
 export const tick = () => { if (Platform.OS !== 'web') Haptics.selectionAsync().catch(() => {}); };
 export const Seal = ({ size = 40, style }: { size?: number; style?: any }) => <Image source={require('../../assets/seal.png')} accessibilityIgnoresInvertColors accessibilityLabel="EUSAI" style={[{ width: size, height: size }, style]} />;
 export const Lockup = ({ height = 34 }: { height?: number }) => <View style={{ flexDirection: 'row', alignItems: 'center', gap: height * 0.28 }}><Seal size={height} /><T style={{ fontSize: height * 0.62, lineHeight: height * 0.8, fontWeight: '600', letterSpacing: -0.4 }}>EUSAI</T></View>;
 
-// The EUSAI seal gives the app its shapes: a scalloped edge, and a ring of coloured beads.
-const BEADS = ['#FF7683', '#FFC65C', '#45D694', '#41CFDC', '#F784BE'];
-/** The seal's outline, centred on 0,0 and 100 units wide. */
-const SCALLOP = (() => {
-  const n = 16, r = 45, at = (i: number) => { const a = (i / n) * 2 * Math.PI; return `${(r * Math.cos(a)).toFixed(2)} ${(r * Math.sin(a)).toFixed(2)}`; };
-  return `M${at(0)}${Array.from({ length: n }, (_, i) => `A10.5 10.5 0 0 1 ${at(i + 1)}`).join('')}Z`;
-})();
-export const Scallop = ({ size, color, children }: { size: number; color: string; children?: React.ReactNode }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}><Svg width={size} height={size} viewBox="-50 -50 100 100" style={{ position: 'absolute' }}><Path d={SCALLOP} fill={color} /></Svg><View style={{ zIndex: 1 }}>{children}</View></View>
-);
-/** A row of scallops hanging from the bottom of a coloured field. */
-export function ScallopEdge({ color }: { color: string }) {
-  const [w, setW] = useState(0);
-  const n = Math.max(1, Math.round(w / 20)), d = w / n;
-  return <View pointerEvents="none" onLayout={e => setW(e.nativeEvent.layout.width)} style={{ position: 'absolute', left: 0, right: 0, top: '100%', marginTop: -1, height: d / 2 + 2 }}>
-    {w > 0 && <Svg width={w} height={d / 2 + 2}><Path d={`M0 0V1${`a${d / 2} ${d / 2} 0 0 0 ${d} 0`.repeat(n)}V0Z`} fill={color} /></Svg>}
-  </View>;
-}
-/** A field of solid colour from edge to edge. The first one on a screen also colours the header above it.
- *  `follows` places it directly under another field; `art` adds the seal's dots in the corner. */
-export function Hero({ children, color = c.hero, follows, art }: { children: React.ReactNode; color?: string; follows?: boolean; art?: boolean }) {
-  const nav = useNavigation();
-  useEffect(() => { if (!follows) nav.setOptions({ headerStyle: { backgroundColor: color, borderBottomWidth: 0 } }); }, [nav, color, follows]);
+const ease = (t: number) => t * t * (3 - 2 * t);
+/** The tint `y` points below the header: strongest at the top, gone after `length`. */
+export const tintAt = (y: number, length: number) => mix(c.tint, c.bg, ease(Math.max(0, Math.min(1, y / length))));
+/** How far the tint reaches on the current screen. Screen uses it to keep the header the same colour as the page beside it. */
+export const TintContext = React.createContext<(length: number) => void>(() => {});
+/** The opening of a screen. Its tint starts in the header and fades into the page, with no edge. */
+export function Hero({ children }: { children: React.ReactNode }) {
+  const setLength = useContext(TintContext);
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const length = box.h + 140;
+  useEffect(() => { if (box.h) setLength(length); }, [box.h, length, setLength]);
   return (
-    <OnHero value={true}><View style={{ marginHorizontal: -GUTTER, marginTop: follows ? -34 : -GUTTER, marginBottom: 22, zIndex: follows ? 1 : 2, backgroundColor: color, paddingHorizontal: GUTTER, paddingTop: follows ? 34 : 10, paddingBottom: 20, gap: 18 }}>
+    <OnHero value={true}><View onLayout={e => { const { width: w, height: h } = e.nativeEvent.layout; if (w !== box.w || h !== box.h) setBox({ w, h }); }} style={{ marginHorizontal: -GUTTER, marginTop: -GUTTER, paddingHorizontal: GUTTER, paddingTop: 10, paddingBottom: 12, gap: 32 }}>
       {/* keeps the colour going when the page is pulled down */}
-      {!follows && <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: -600, height: 601, backgroundColor: color }} />}
-      {art && <View pointerEvents="none" style={{ position: 'absolute', right: 0, top: 0, width: 130, height: 120, overflow: 'hidden' }}><Svg width={130} height={120}>
-        <Circle cx={112} cy={34} r={34} fill={BEADS[1]} /><Circle cx={58} cy={22} r={11} fill={BEADS[2]} /><Circle cx={76} cy={62} r={7} fill={BEADS[3]} /><Circle cx={120} cy={92} r={15} fill={BEADS[0]} />
-      </Svg></View>}
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: -600, height: 601, backgroundColor: c.tint }} />
+      {box.h > 0 && <Svg pointerEvents="none" width={box.w} height={length} style={{ position: 'absolute', left: 0, top: 0 }}>
+        <Defs><LinearGradient id="tint" x1="0" y1="0" x2="0" y2="1">{Array.from({ length: 9 }, (_, i) => <Stop key={i} offset={i / 8} stopColor={tintAt(i / 8, 1)} />)}</LinearGradient></Defs>
+        <Rect width={box.w} height={length} fill="url(#tint)" />
+      </Svg>}
       {children}
-      <ScallopEdge color={color} />
     </View></OnHero>
   );
 }
-/** Progress as the beads around the seal. With `total` (up to 30) each bead is one person or thing. */
-export function Ring({ value, size = 96, total, children, label }: { value: number; size?: number; total?: number; children?: React.ReactNode; label?: string }) {
+/** Progress ring. */
+export function Ring({ value, size = 96, children, label }: { value: number; size?: number; children?: React.ReactNode; label?: string }) {
   const v = Math.max(0, Math.min(100, value || 0));
   const hero = useContext(OnHero);
-  const n = total && total >= 6 && total <= 30 ? total : 20;
-  const lit = v > 0 ? Math.max(1, v < 100 ? Math.min(n - 1, Math.round((v / 100) * n)) : n) : 0;
-  const r = Math.min(6.4, ((Math.PI * 43) / n) * 0.72);
+  const R = 46, C = 2 * Math.PI * R;
   return (
     <View accessibilityRole="image" accessibilityLabel={`${label || 'Progress'}: ${Math.round(v)}%`} style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-      <Svg width={size} height={size} viewBox="-50 -50 100 100" style={{ position: 'absolute' }}>
-        {Array.from({ length: n }, (_, i) => { const a = (i / n) * 2 * Math.PI - Math.PI / 2; return <Circle key={i} cx={43 * Math.cos(a)} cy={43 * Math.sin(a)} r={i < lit ? r : r * 0.8} fill={i < lit ? BEADS[i % BEADS.length] : hero ? '#FFFFFF3D' : '#3A4058'} />; })}
+      <Svg width={size} height={size} viewBox="-50 -50 100 100" style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>
+        <Circle r={R} fill="none" stroke={hero ? '#FFFFFF24' : c.raised} strokeWidth={6} />
+        {v > 0 && <Circle r={R} fill="none" stroke={v >= 75 ? c.green : v >= 40 ? c.amber : c.orange} strokeWidth={6} strokeLinecap="round" strokeDasharray={`${(v / 100) * C} ${C}`} />}
       </Svg>
       {children ?? <T v={size < 90 ? 'h2' : 'number'}>{Math.round(v)}%</T>}
     </View>
   );
 }
-/** A module's icon on the seal's shape. */
-export const IconTile = ({ icon, color, size = 42 }: { icon: IconName; color?: string; size?: number }) => {
-  const hero = useContext(OnHero);
-  return <Scallop size={size} color={hero ? '#FFFFFF2E' : fillFor(icon, color)}><Icon name={icon} size={size * 0.46} color="#fff" /></Scallop>;
+/** A line icon in its module's colour. */
+export const ModuleIcon = ({ icon, color, size = 24 }: { icon: IconName; color?: string; size?: number }) => {
+  return <View style={{ width: size + 4, alignItems: 'center' }}><Icon name={icon} size={size} weight={size > 26 ? 1.75 : 2} color={inkFor(icon, color)} /></View>;
 };
 
 /** Placeholder blocks while a screen loads. They pulse unless the phone is set to reduce motion. */

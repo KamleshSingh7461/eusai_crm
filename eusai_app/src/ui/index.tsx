@@ -1,15 +1,16 @@
-import React, { useContext, useMemo, useState } from 'react';
+import React, { useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
+import { useNavigation } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { authHeaders, fileUrl } from '@/lib/api';
 import { dayKey, fmtDate, humanize, toDate } from '@/lib/format';
-import { IconTile, Skeleton, tick, ToastHost } from './brand';
+import { ModuleIcon, Skeleton, tick, TintContext, tintAt, ToastHost } from './brand';
 import { Icon, type IconName } from './icons';
 import { c, font, GUTTER, inkFor, OnHero, SOLID, T } from './theme';
 
 export { Icon, type IconName } from './icons';
 export { GUTTER, T, c } from './theme';
-export { Ring, Columns, Donut, Hero, IconTile, Lockup, Scallop, Seal, toast, Trend } from './brand';
+export { Ring, Columns, Donut, Hero, ModuleIcon, Lockup, Seal, toast, Trend } from './brand';
 
 const TONES: Record<string, string> = {
   DONE: c.green, COMPLETED: c.green, RESOLVED: c.green, APPROVED: c.green, PAID: c.green, PARTNER: c.green, ACTIVE: c.green, VALID: c.green, AVAILABLE: c.green, SUCCESS: c.green,
@@ -35,9 +36,20 @@ export function Screen({ q, children, footer, pad = true }: {
   children?: React.ReactNode; footer?: React.ReactNode; pad?: boolean;
 }) {
   const [refreshing, setRefreshing] = useState(false);
+  const nav = useNavigation();
+  const at = useRef({ y: 0, length: 0, color: '' });
+  // the header takes the colour of the page just below it, so there is no edge between them while scrolling
+  const paint = useCallback(() => {
+    const { y, length, color } = at.current;
+    const next = length ? tintAt(Math.max(0, Math.round(y / 12) * 12), length) : c.bg;
+    if (next === color || (!length && !color)) return;
+    at.current.color = next;
+    nav.setOptions({ headerStyle: { backgroundColor: next, borderBottomWidth: 0 } });
+  }, [nav]);
+  const setLength = useCallback((length: number) => { at.current.length = length; paint(); }, [paint]);
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: pad ? GUTTER : 0, gap: 12, paddingBottom: 150, width: '100%', maxWidth: 760, alignSelf: 'center' }}
+    <TintContext value={setLength}><KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
+      <ScrollView onScroll={e => { at.current.y = e.nativeEvent.contentOffset.y; paint(); }} scrollEventThrottle={32} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: pad ? GUTTER : 0, gap: 12, paddingBottom: 150, width: '100%', maxWidth: 760, alignSelf: 'center' }}
         refreshControl={q ? <RefreshControl refreshing={refreshing} tintColor={c.accent} colors={[c.brand]} onRefresh={async () => { setRefreshing(true); await q.reload(); setRefreshing(false); }} /> : undefined}>
         {q?.loading ? <Skeleton /> : (
           <>
@@ -47,13 +59,13 @@ export function Screen({ q, children, footer, pad = true }: {
         )}
       </ScrollView>
       {footer}
-    </KeyboardAvoidingView>
+    </KeyboardAvoidingView></TintContext>
   );
 }
 
 export const Notice = ({ text, color = c.accent, action, onPress }: { text: string; color?: string; action?: string; onPress?: () => void }) => (
-  <View style={{ backgroundColor: color + '24', borderRadius: 16, padding: 14, gap: 8 }}>
-    <T v="sub" color={c.text}>{text}</T>
+  <View style={{ paddingVertical: 6, gap: 4 }}>
+    <T v="sub" color={color}>{text}</T>
     {action && <Pressable accessibilityRole="button" hitSlop={10} onPress={onPress}><T v="sub" color={color} style={{ fontWeight: '600' }}>{action}</T></Pressable>}
   </View>
 );
@@ -65,13 +77,13 @@ export function Card({ children, onPress, style }: { children: React.ReactNode; 
 export const Row = ({ children, style }: { children: React.ReactNode; style?: ViewStyle }) => <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 8 }, style]}>{children}</View>;
 export const Wrap = ({ children }: { children: React.ReactNode }) => <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>{children}</View>;
 export const Section = ({ title, right, children }: { title: string; right?: React.ReactNode; children: React.ReactNode }) => (
-  <View style={{ gap: 8, marginTop: 22 }}><Row style={{ justifyContent: 'space-between' }}><T v="title" accessibilityRole="header">{title}</T>{right}</Row>{children}</View>
+  <View style={{ gap: 8, marginTop: 30 }}><Row style={{ justifyContent: 'space-between' }}><T v="title" accessibilityRole="header">{title}</T>{right}</Row>{children}</View>
 );
 export const Badge = ({ value, label, color = tone(value) }: { value?: string | null; label?: string; color?: string }) => (
-  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'center' }}><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} /><T v="small" color={color} style={{ fontWeight: '600' }}>{label ?? humanize(value)}</T></View>
+  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'center' }}><T v="small" color={color} style={{ fontWeight: '600' }}>{label ?? humanize(value)}</T></View>
 );
 export const Empty = ({ text, icon = 'file-tray-outline', action, onPress }: { text: string; icon?: IconName; action?: string; onPress?: () => void }) => (
-  <View style={{ alignItems: 'center', gap: 12, paddingVertical: 30, paddingHorizontal: 20 }}><IconTile icon={icon} size={76} /><T v="sub" style={{ textAlign: 'center' }}>{text}</T>{action && onPress && <Button kind="plain" title={action} onPress={onPress} />}</View>
+  <View style={{ alignItems: 'center', gap: 12, paddingVertical: 30, paddingHorizontal: 20 }}><ModuleIcon icon={icon} size={40} /><T v="sub" style={{ textAlign: 'center' }}>{text}</T>{action && onPress && <Button kind="plain" title={action} onPress={onPress} />}</View>
 );
 export const Progress = ({ value, color }: { value: number; color?: string }) => (
   <View accessibilityRole="progressbar" accessibilityValue={{ now: value, min: 0, max: 100 }} style={{ height: 8, borderRadius: 4, backgroundColor: c.raised, overflow: 'hidden' }}>
@@ -100,11 +112,12 @@ export const Bars = ({ data }: { data: { label: string; value: number; color?: s
 
 export function Button({ title, onPress, kind = 'primary', busy, disabled, icon, small }: { title: string; onPress: () => void; kind?: 'primary' | 'plain' | 'danger'; busy?: boolean; disabled?: boolean; icon?: IconName; small?: boolean }) {
   const hero = useContext(OnHero);
-  const fg = hero ? (kind === 'primary' ? '#322C9E' : '#fff') : kind === 'primary' ? '#fff' : kind === 'danger' ? c.red : c.text;
-  const bg = hero ? (kind === 'primary' ? '#fff' : '#FFFFFF2E') : kind === 'primary' ? c.brand : kind === 'danger' ? c.red + '14' : c.raised;
+  const fg = kind === 'primary' ? '#fff' : kind === 'danger' ? c.red : hero ? '#fff' : c.accent;
+  const solid = kind === 'primary';
+  const bg = solid ? c.brand : 'transparent';
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!(disabled || busy) }} hitSlop={small ? 6 : 0} onPress={() => { tick(); onPress(); }} disabled={disabled || busy}
-      style={({ pressed }) => [s.btn, small && { minHeight: 38, paddingHorizontal: 16, borderRadius: 19 }, { backgroundColor: bg, opacity: disabled || busy ? 0.45 : pressed ? 0.8 : 1 }]}>
+      style={({ pressed }) => [s.btn, small && { minHeight: 38, paddingHorizontal: 14, borderRadius: 10 }, !solid && { paddingHorizontal: 8 }, { backgroundColor: bg, opacity: disabled || busy ? 0.45 : pressed ? 0.8 : 1 }]}>
       {busy ? <ActivityIndicator color={fg} /> : <>{icon && <Icon name={icon} size={small ? 15 : 18} color={fg} />}<T v={small ? 'sub' : 'body'} color={fg} style={{ fontWeight: '600' }}>{title}</T></>}
     </Pressable>
   );
@@ -120,23 +133,23 @@ export const Fab = ({ label, onPress, lift = 0 }: { label: string; onPress: () =
 const Label = ({ children }: { children?: string }) => (children ? <T v="sub" style={{ fontWeight: '500' }}>{children}</T> : null);
 export function Input({ label, style, ...p }: { label?: string; ref?: React.Ref<React.ComponentRef<typeof TextInput>> } & TextInputProps) {
   const [on, setOn] = useState(false);
-  return <View style={{ gap: 6 }}><Label>{label}</Label><TextInput accessibilityLabel={label || p.placeholder} placeholderTextColor={c.dim} selectionColor={c.accent} {...p} onFocus={e => { setOn(true); p.onFocus?.(e); }} onBlur={e => { setOn(false); p.onBlur?.(e); }} style={[s.input, on && { borderColor: c.accent }, p.multiline && { minHeight: 92, borderRadius: 20, textAlignVertical: 'top' }, style]} /></View>;
+  return <View style={{ gap: 6 }}><Label>{label}</Label><TextInput accessibilityLabel={label || p.placeholder} placeholderTextColor={c.dim} selectionColor={c.accent} {...p} onFocus={e => { setOn(true); p.onFocus?.(e); }} onBlur={e => { setOn(false); p.onBlur?.(e); }} style={[s.input, on && { borderColor: c.accent }, p.multiline && { minHeight: 80, textAlignVertical: 'top' }, style]} /></View>;
 }
 export const Search = ({ value, onChange, placeholder = 'Search', autoFocus }: { value: string; onChange: (v: string) => void; placeholder?: string; autoFocus?: boolean }) => (
   <View style={{ justifyContent: 'center' }}>
-    <Input value={value} autoFocus={autoFocus} onChangeText={onChange} placeholder={placeholder} autoCorrect={false} autoCapitalize="none" returnKeyType="search" style={{ paddingLeft: 46, paddingRight: 46 }} />
-    <View pointerEvents="none" style={{ position: 'absolute', left: 18 }}><Icon name="search" size={18} color={c.dim} /></View>
+    <Input value={value} autoFocus={autoFocus} onChangeText={onChange} placeholder={placeholder} autoCorrect={false} autoCapitalize="none" returnKeyType="search" style={{ paddingLeft: 30, paddingRight: 42 }} />
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0 }}><Icon name="search" size={18} color={c.dim} /></View>
     {!!value && <View style={{ position: 'absolute', right: 4 }}><IconButton icon="close-circle" label="Clear search" color={c.dim} onPress={() => onChange('')} /></View>}
   </View>
 );
 
 export interface Option { value: string; label: string; hint?: string }
-/** Tabs set as text. The one that is open is marked with a bead. */
+/** Tabs set as text; the open one is white. */
 export const Chips = ({ options, value, onChange }: { options: Option[]; value: string; onChange: (v: string) => void }) => (
   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 22, paddingHorizontal: GUTTER }} style={{ flexGrow: 0, marginHorizontal: -GUTTER }}>
     {options.map(o => {
       const on = o.value === value;
-      return <Pressable key={o.value} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { tick(); onChange(o.value); }} style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center', gap: 4 }}><T v="h2" color={on ? c.text : c.dim} style={{ fontWeight: on ? '600' : '500' }}>{o.label}</T><View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: on ? c.amber : 'transparent' }} /></Pressable>;
+      return <Pressable key={o.value} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { tick(); onChange(o.value); }} style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center', gap: 4 }}><T v="h2" color={on ? c.text : c.dim} style={{ fontWeight: on ? '600' : '500' }}>{o.label}</T></Pressable>;
     })}
   </ScrollView>
 );
@@ -149,7 +162,7 @@ export function Sheet({ open, title, onClose, children, footer }: { open: boolea
         <Row style={{ justifyContent: 'space-between', paddingLeft: 20, paddingRight: 10, paddingVertical: 8 }}><T v="h2" accessibilityRole="header" numberOfLines={1} style={{ flex: 1 }}>{title}</T><IconButton icon="close" label="Close" color={c.sub} onPress={onClose} /></Row>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={60}>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 16, paddingBottom: 60, width: '100%', maxWidth: 760, alignSelf: 'center' }}>{children}</ScrollView>
-          {footer && <View style={{ paddingHorizontal: 20, paddingVertical: 12, gap: 8, borderTopWidth: 1, borderColor: c.line }}>{footer}</View>}
+          {footer && <View style={{ paddingHorizontal: 20, paddingVertical: 12, gap: 8 }}>{footer}</View>}
         </KeyboardAvoidingView>
         <ToastHost bottom={40} />
       </SafeAreaView>
@@ -242,10 +255,10 @@ export function Avatar({ name, image, size = 40, online }: { name?: string | nul
     {online && <View accessibilityLabel="Online" style={{ position: 'absolute', right: -1, bottom: -1, width: size * 0.32, height: size * 0.32, borderRadius: size, backgroundColor: c.green, borderWidth: 2, borderColor: c.card }} />}
   </View>;
 }
-/** Rows split by hairlines, straight on the background. Use with Item. */
+/** Rows on the background, held apart by space alone. Use with Item. */
 export const Group = ({ children }: { children: React.ReactNode }) => {
   const rows = React.Children.toArray(children);
-  return <View>{rows.map((x, i) => <View key={i} style={i ? { borderTopWidth: 1, borderColor: c.line } : undefined}>{x}</View>)}</View>;
+  return <View>{rows}</View>;
 };
 /** `alert` is the urgent part of the second line, such as "3 days late"; it is drawn in red before `sub`. */
 export function Item({ title, sub, alert, subColor, left, right, onPress, below, done }: { title: string; sub?: string | null; alert?: string | null; subColor?: string; left?: React.ReactNode; right?: React.ReactNode; onPress?: () => void; below?: React.ReactNode; done?: boolean }) {
@@ -272,12 +285,12 @@ export const Tiles = ({ items }: { items: Tile[] }) => (
   })}</View>
 );
 export const Panel = ({ title, sub, action, onAction, children }: { title: string; sub?: string; action?: string; onAction?: () => void; children: React.ReactNode }) => (
-  <View style={{ gap: 18, marginTop: 26 }}><Row style={{ alignItems: 'flex-end' }}><View style={{ flex: 1 }}><T v="title" accessibilityRole="header">{title}</T>{!!sub && <T v="small">{sub}</T>}</View>{action && <Pressable accessibilityRole="button" hitSlop={12} onPress={onAction}><T v="sub" color={c.accent} style={{ fontWeight: '600' }}>{action}</T></Pressable>}</Row>{children}</View>
+  <View style={{ gap: 18, marginTop: 34 }}><Row style={{ alignItems: 'flex-end' }}><View style={{ flex: 1 }}><T v="title" accessibilityRole="header">{title}</T>{!!sub && <T v="small">{sub}</T>}</View>{action && <Pressable accessibilityRole="button" hitSlop={12} onPress={onAction}><T v="sub" color={c.accent} style={{ fontWeight: '600' }}>{action}</T></Pressable>}</Row>{children}</View>
 );
 
 const s = StyleSheet.create({
-  card: { borderColor: c.line, borderTopWidth: 1, paddingTop: 16, paddingBottom: 6, gap: 8 },
-  btn: { minHeight: 52, borderRadius: 26, paddingHorizontal: 22, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
-  input: { minHeight: 50, backgroundColor: c.raised, borderColor: c.raised, borderWidth: 1.5, borderRadius: 25, color: c.text, paddingHorizontal: 18, paddingVertical: 12, fontSize: 15, fontFamily: font() },
-  fab: { position: 'absolute', right: GUTTER, bottom: 24, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: c.brand, borderRadius: 26, paddingHorizontal: 20, height: 52, elevation: 3, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } },
+  card: { paddingVertical: 12, gap: 8 },
+  btn: { minHeight: 50, borderRadius: 12, paddingHorizontal: 22, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
+  input: { minHeight: 48, borderColor: '#646C86', borderBottomWidth: 1, color: c.text, paddingHorizontal: 0, paddingVertical: 12, fontSize: 16, fontFamily: font() },
+  fab: { position: 'absolute', right: GUTTER, bottom: 24, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: c.brand, borderRadius: 14, paddingHorizontal: 18, height: 52, elevation: 3, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } },
 });

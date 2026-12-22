@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { router } from 'expo-router';
 import { send } from '@/lib/api';
 import { due, humanize, PRIORITY } from '@/lib/format';
-import { attempt, Avatar, Badge, Button, c, Card, Icon, IconTile, Item, Progress, Row, T, toast, tone, type IconName } from './index';
+import { attempt, Avatar, Badge, Button, c, Card, Icon, ModuleIcon, Item, Progress, Row, T, toast, tone, type IconName } from './index';
 import { Markdown } from './Markdown';
 
 const STATUS_ICON: Record<string, IconName> = { TODO: 'ellipse-outline', IN_PROGRESS: 'play-circle', REVIEW: 'eye', DONE: 'checkmark-circle' };
@@ -53,7 +53,7 @@ export function AiSummary() {
   };
   return (
     <Card style={{ gap: 12, paddingBottom: 10 }}>
-      <Row style={{ gap: 14 }}><IconTile icon="sparkles" /><View style={{ flex: 1 }}><T style={{ fontWeight: '600' }}>AI summary</T>{!text && <T v="small">What stands out today, in three sentences.</T>}</View><Button small kind="plain" title={text ? 'Refresh' : 'Summarise'} busy={busy} onPress={run} /></Row>
+      <Row style={{ gap: 14 }}><ModuleIcon icon="sparkles" /><View style={{ flex: 1 }}><T style={{ fontWeight: '600' }}>AI summary</T>{!text && <T v="small">What stands out today, in three sentences.</T>}</View><Button small kind="plain" title={text ? 'Refresh' : 'Summarise'} busy={busy} onPress={run} /></Row>
       {!!text && <Markdown text={text} />}
     </Card>
   );

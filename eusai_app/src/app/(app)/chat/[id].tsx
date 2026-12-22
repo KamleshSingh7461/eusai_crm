@@ -8,7 +8,7 @@ import { channelName, isAnnouncement, loadSeen, markSeen, plain, useSeen } from 
 import { useApi } from '@/lib/useApi';
 import { ageMs, dayKey, dayName, fmtTime, plural } from '@/lib/format';
 import { openLink, pickAndUpload, type Uploaded } from '@/lib/pick';
-import { attempt, Avatar, Button, c, confirm, Empty, hueFor, Icon, IconButton, IconTile, Img, PersonRow, Row, Sheet, T, Wrap, type IconName } from '@/ui';
+import { attempt, Avatar, Button, c, confirm, Empty, hueFor, Icon, IconButton, ModuleIcon, Img, PersonRow, Row, Sheet, T, Wrap, type IconName } from '@/ui';
 import { BottomSheet } from '@/ui/BottomSheet';
 import { tick } from '@/ui/brand';
 import { font, SOLID } from '@/ui/theme';
@@ -116,7 +116,7 @@ function Conversation({ id }: { id: string }) {
           }} />
       )}
 
-      <View style={{ backgroundColor: c.bg, borderTopWidth: 1, borderColor: c.line, paddingHorizontal: 10, paddingTop: 8, paddingBottom: Math.max(10, insets.bottom), gap: 8 }}>
+      <View style={{ backgroundColor: c.bg, paddingHorizontal: 10, paddingTop: 8, paddingBottom: Math.max(10, insets.bottom), gap: 8 }}>
         {!canPost ? <T v="sub" style={{ textAlign: 'center', paddingVertical: 8 }}>{me.role === 'MANAGEMENT' ? 'Your role is read-only.' : 'Only Directors and Managers can post announcements.'}</T> : <>
           {offers.length > 0 && <View style={{ backgroundColor: c.card, borderRadius: 14, borderWidth: 1, borderColor: c.line, overflow: 'hidden' }}>{offers.map(m => <Pressable key={m.id} accessibilityRole="button" accessibilityLabel={`Mention ${m.name}`} onPress={() => mention(m)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 9, backgroundColor: pressed ? c.raised : 'transparent' })}><Avatar name={m.name} image={m.image} size={28} /><T v="sub" color={c.text}>{m.name}</T></Pressable>)}</View>}
           {editing && <Row style={{ paddingLeft: 8 }}><Icon name="create" size={16} color={c.accent} /><T v="sub" style={{ flex: 1 }}>Editing your message</T><IconButton icon="close" label="Stop editing" onPress={() => { setEditing(null); setText(''); }} /></Row>}
@@ -148,7 +148,7 @@ function Conversation({ id }: { id: string }) {
 
 const ROLE = (r?: string) => (r ? r.charAt(0) + r.slice(1).toLowerCase().replace('_', ' ') : '');
 const Action = ({ icon, label, onPress, color = c.text }: { icon: IconName; label: string; onPress: () => void; color?: string }) => (
-  <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 20, height: 56, backgroundColor: pressed ? c.raised : 'transparent' })}><IconTile icon={icon} color={color === c.text ? undefined : color} size={36} /><T color={color}>{label}</T></Pressable>
+  <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 20, height: 56, backgroundColor: pressed ? c.raised : 'transparent' })}><ModuleIcon icon={icon} color={color === c.text ? undefined : color} size={36} /><T color={color}>{label}</T></Pressable>
 );
 
 interface BubbleProps { m: any; mine: boolean; meId: string; group: boolean; first: boolean; last: boolean; day: string; names: Map<string, string>; onHold: (m: any) => void; onReact: (m: any, e: string) => void; onRetry: (d: Draft) => void }

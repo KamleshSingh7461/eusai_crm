@@ -4,7 +4,7 @@ import { useFocusEffect } from 'expo-router';
 import { useAuth, useMe } from '@/lib/auth';
 import { plural } from '@/lib/format';
 import { loadPrefs, permission, registerPush, savePrefs, scheduled, syncReminders, testReminder, type Permission, type Prefs, type PushState } from '@/lib/reminders';
-import { Button, c, Chips, Group, IconTile, Item, Notice, Screen, Section, T, toast } from '@/ui';
+import { Button, c, Chips, Group, ModuleIcon, Item, Notice, Screen, Section, T, toast } from '@/ui';
 
 const PUSH_TEXT: Record<PushState, string> = {
   on: 'On. New tasks, messages, meetings and approvals reach this phone even when the app is closed.',
@@ -40,13 +40,13 @@ export default function Reminders() {
       {allowed === 'web' && <Notice text="Reminders work in the phone app." />}
       <Section title="Remind me about">
         <Group>
-          <Item title="Meetings" sub={prefs.meetings ? `${count('meeting')} set` : 'Off'} left={<IconTile icon="videocam" />} right={toggle('meetings', 'Meeting reminders')} />
-          <Item title="Deadlines" sub={prefs.deadlines ? `9:00 AM the day before and on the day · ${count('deadline')} set` : 'Off'} left={<IconTile icon="flag" />} right={toggle('deadlines', 'Deadline reminders')} />
-          {access.submitsReports && <Item title="Daily report" sub={prefs.report ? `5:30 PM IST on working days until it's sent · ${count('report')} set` : 'Off'} left={<IconTile icon="document-text" />} right={toggle('report', 'Daily report reminders')} />}
+          <Item title="Meetings" sub={prefs.meetings ? `${count('meeting')} set` : 'Off'} left={<ModuleIcon icon="videocam" />} right={toggle('meetings', 'Meeting reminders')} />
+          <Item title="Deadlines" sub={prefs.deadlines ? `9:00 AM the day before and on the day · ${count('deadline')} set` : 'Off'} left={<ModuleIcon icon="flag" />} right={toggle('deadlines', 'Deadline reminders')} />
+          {access.submitsReports && <Item title="Daily report" sub={prefs.report ? `5:30 PM IST on working days until it's sent · ${count('report')} set` : 'Off'} left={<ModuleIcon icon="document-text" />} right={toggle('report', 'Daily report reminders')} />}
         </Group>
       </Section>
       {prefs.meetings && <Section title="Before a meeting"><Chips value={String(prefs.lead)} onChange={v => change({ lead: Number(v) })} options={[5, 15, 30, 60].map(n => ({ value: String(n), label: n === 60 ? '1 hour' : `${n} min` }))} /></Section>}
-      <Section title="Push alerts"><Group><Item title="Alerts from the CRM" sub={push ? PUSH_TEXT[push] : 'Checking.'} left={<IconTile icon="notifications" color={push === 'on' ? c.green : undefined} />} /></Group></Section>
+      <Section title="Push alerts"><Group><Item title="Alerts from the CRM" sub={push ? PUSH_TEXT[push] : 'Checking.'} left={<ModuleIcon icon="notifications" color={push === 'on' ? c.green : undefined} />} /></Group></Section>
       {allowed === 'on' && <Button kind="plain" icon="notifications" title="Send a test reminder" onPress={async () => { await testReminder(); toast('It arrives in 5 seconds'); }} />}
       <View><T v="small">Reminders update each time you open the app, including meetings other people add.</T></View>
     </Screen>

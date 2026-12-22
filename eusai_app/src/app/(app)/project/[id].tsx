@@ -34,7 +34,7 @@ export default function ProjectDetail() {
       <Stack.Screen options={{ title: p.name }} />
       <Hero>
         <View style={{ gap: 8 }}><T v="display" accessibilityRole="header">{p.name}</T><T v="sub">{[humanize(p.status), p.space?.name, `Ends ${fmtDate(p.endDate)}`].filter(Boolean).join(' · ')}</T></View>
-        <Row style={{ gap: 18 }}><Ring value={p.stats.progress} size={132}><T v="display">{p.stats.progress}%</T></Ring>
+        <Row style={{ gap: 18 }}><Ring value={p.stats.progress} size={120}><T v="display">{p.stats.progress}%</T></Ring>
           <View style={{ flex: 1, gap: 8 }}><View><T v="h2">{p.stats.tasks.completed} of {p.stats.tasks.total}</T><T v="small">{p.isRestricted ? 'of your tasks done' : 'tasks done'}</T></View>
             {!p.isRestricted && <View><T v="h2">{money(p.stats.financial.spent)}</T><T v="small">spent of {money(p.stats.financial.budget)}</T></View>}</View></Row>
       </Hero>

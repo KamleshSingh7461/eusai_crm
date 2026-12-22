@@ -4,7 +4,6 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/lib/auth';
 import { Button, c, IconButton, Input, Seal, T } from '@/ui';
-import { ScallopEdge } from '@/ui/brand';
 
 export default function Login() {
   const { signIn } = useAuth();
@@ -22,14 +21,14 @@ export default function Login() {
     try { await signIn(email, password); } catch (e: any) { setError(e.message); setBusy(false); }
   };
   return (
-    <View style={{ flex: 1, backgroundColor: c.hero }}>
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView keyboardShouldPersistTaps="handled" bounces={false} contentContainerStyle={{ flexGrow: 1 }}>
           <View style={{ flex: 1, minHeight: height * 0.36, alignItems: 'center', justifyContent: 'center', paddingTop: insets.top + 20, paddingBottom: 28, gap: 14 }}>
             <Seal size={128} />
             <View style={{ alignItems: 'center' }}><T v="display">EUSAI</T><T color={c.onHero}>Projects, people and messages</T></View>
           </View>
-          <View style={{ backgroundColor: c.bg, padding: 24, paddingTop: 40, paddingBottom: insets.bottom + 28, gap: 16 }}><View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 0 }}><ScallopEdge color={c.hero} /></View>
+          <View style={{ backgroundColor: c.bg, padding: 24, paddingTop: 32, paddingBottom: insets.bottom + 28, gap: 16 }}>
             <View style={{ gap: 2, marginBottom: 4 }}><T v="title">Welcome back</T><T v="sub">Sign in with your work email.</T></View>
             <Input label="Email" placeholder="you@company.com" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} autoComplete="email" keyboardType="email-address" returnKeyType="next" onSubmitEditing={() => next.current?.focus()} />
             <View>
