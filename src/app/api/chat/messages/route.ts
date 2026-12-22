@@ -4,7 +4,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import prisma from '@/lib/prisma';
 import { sendPushNotification } from '@/lib/webPush';
-import { sendFcmNotification } from '@/lib/fcm';
+import { sendMobilePush } from '@/lib/fcm';
 import { getMobileSession } from '@/lib/auth-mobile';
 import { canAnnounce, getChannelAccess } from '@/lib/chatAccess';
 
@@ -227,33 +227,23 @@ export async function POST(req: Request) {
             }
         }
 
+        // Phones: people who were mentioned get their own wording
+        const others = otherMembers.map(m => m.id);
+        await Promise.all([
+            sendMobilePush(others.filter(id => mentionedUserIds.has(id)), { title: `${senderName} mentioned you`, body: notifBody, url: notifUrl }),
+            sendMobilePush(others.filter(id => !mentionedUserIds.has(id)), { title: notifTitle, body: notifBody, url: notifUrl }),
+        ]);
+
         // Push for all other members (skip those already notified via mention)
         await Promise.all(
             otherMembers
                 .filter(m => !mentionedUserIds.has(m.id))
                 .map(async (m) => {
-                    // 1. Send Web Push
                     await sendPushNotification(m.id, {
                         title: notifTitle,
                         body: notifBody,
                         url: notifUrl
                     });
-
-                    // 2. Send Native FCM
-                    const fcmTokens = await prisma.fcmToken.findMany({
-                        where: { userId: m.id },
-                        select: { token: true }
-                    });
-                    if (fcmTokens.length > 0) {
-                        await sendFcmNotification(
-                            fcmTokens.map(t => t.token),
-                            {
-                                title: notifTitle,
-                                body: notifBody,
-                                data: { url: notifUrl }
-                            }
-                        );
-                    }
                 })
         );
 

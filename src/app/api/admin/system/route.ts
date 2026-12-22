@@ -1,6 +1,5 @@
+import { getAnySession } from '@/lib/auth-mobile';
 import { NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
 import prisma from '@/lib/prisma';
 import { APP_ENV } from '@/lib/env';
 
@@ -8,7 +7,7 @@ export const dynamic = 'force-dynamic';
 
 // GET /api/admin/system?view=health|logs : director-only platform health and recent activity log.
 export async function GET(request: Request) {
-    const session = await getServerSession(authOptions);
+    const session = await getAnySession();
     const role = (session?.user as any)?.role;
     if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     if (role !== 'DIRECTOR') return NextResponse.json({ error: 'Directors only' }, { status: 403 });

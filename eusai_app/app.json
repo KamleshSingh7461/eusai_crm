@@ -1,13 +1,18 @@
 {
   "expo": {
-    "name": "eusai_app",
-    "slug": "eusai_app",
-    "version": "1.0.0",
+    "name": "EUSAI",
+    "slug": "eusai-app",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.eusaiteam.hub",
+      "googleServicesFile": "./GoogleService-Info.plist",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -16,21 +21,49 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.eusaiteam.hub",
+      "googleServicesFile": "./google-services.json",
+      "versionCode": 2
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
+      "expo-router",
       "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "EUSAI uses your photos so you can attach images and set ID card photos.",
+          "microphonePermission": false
+        }
+      ],
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#09090B",
+          "backgroundColor": "#10121A",
           "image": "./assets/splash-icon.png",
           "imageWidth": 200
         }
+      ],
+      "expo-font",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "color": "#5A5CE6",
+          "defaultChannel": "default"
+        }
       ]
-    ]
+    ],
+    "scheme": "eusai",
+    "backgroundColor": "#10121A",
+    "owner": "alumni-connect-india",
+    "extra": {
+      "eas": {
+        "projectId": "9740d4d8-bbfe-455f-94a2-7357f15e00bc"
+      }
+    }
   }
 }

@@ -4,8 +4,26 @@
     {
       "name": "eusai-local",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
       "port": 3000
+    },
+    {
+      "name": "eusai-mobile",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "eusai_app",
+        "run",
+        "start",
+        "--",
+        "--port",
+        "8081",
+        "--lan"
+      ],
+      "port": 8081
     }
   ]
 }

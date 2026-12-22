@@ -1,5 +1,6 @@
 import prisma from './prisma';
 import { sendPushNotification } from './webPush';
+import { sendMobilePush } from './fcm';
 
 export type NotificationType = 'INFO' | 'SUCCESS' | 'WARNING' | 'ERROR';
 
@@ -31,11 +32,14 @@ export async function createNotification({
         });
 
         // Trigger Web Push Notification
-        await sendPushNotification(userId, {
-            title: title,
-            body: message,
-            url: link
-        });
+        await Promise.all([
+            sendPushNotification(userId, {
+                title: title,
+                body: message,
+                url: link
+            }),
+            sendMobilePush([userId], { title, body: message, url: link }),
+        ]);
 
         return notification;
     } catch (error) {
@@ -85,13 +89,16 @@ export async function notifyUpperManagement({
         });
 
         // Trigger Web Push for all management users
-        await Promise.all(managementUsers.map(user => 
-            sendPushNotification(user.id, {
-                title: title,
-                body: message,
-                url: link
-            })
-        ));
+        await Promise.all([
+            sendMobilePush(managementUsers.map(user => user.id), { title, body: message, url: link }),
+            ...managementUsers.map(user =>
+                sendPushNotification(user.id, {
+                    title: title,
+                    body: message,
+                    url: link
+                })
+            ),
+        ]);
 
         return created;
     } catch (error) {

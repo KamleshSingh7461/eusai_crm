@@ -44,3 +44,14 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "Internal Error" }, { status: 500 });
     }
 }
+
+/** Signing out on a phone: stop sending this person's alerts to it. */
+export async function DELETE(request: Request) {
+    const session = await getAnySession();
+    const userId = (session?.user as any)?.id;
+    if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const { token } = await request.json().catch(() => ({}));
+    if (!token || typeof token !== 'string') return NextResponse.json({ error: "Token required" }, { status: 400 });
+    await prisma.fcmToken.deleteMany({ where: { token, userId } });
+    return NextResponse.json({ success: true });
+}
