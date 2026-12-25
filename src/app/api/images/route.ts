@@ -3,9 +3,9 @@ import prisma from '@/lib/prisma';
 import { ALL_COMPANY_ROLES, canManageCompany, currentUser, staffAccess } from '@/lib/companies';
 import { IMAGE_KINDS, type ImageKind, MAX_IMAGE_BYTES, imageIdFromUrl, imageUrl, sniffImage } from '@/lib/storedImages';
 
-type Target = { field: 'photoUrl' | 'logoUrl' | 'signatureUrl'; current: string | null; userId?: string; companyId?: string };
+type Target = { field: 'photoUrl' | 'logoUrl' | 'signatureUrl' | 'stampUrl'; current: string | null; userId?: string; companyId?: string };
 
-/** Checks permission and finds where the image goes: a person's photo (HR/Directors) or a company's logo/signature (Directors). */
+/** Checks permission and finds where the image goes: a person's photo (HR/Directors) or a company's logo, signature or stamp (Directors). */
 async function resolveTarget(user: { id: string; role: string }, kind: ImageKind, targetId: string): Promise<Target | { error: string; status: number }> {
     if (kind === 'PHOTO') {
         const person = await prisma.user.findUnique({ where: { id: targetId }, select: { id: true, companyId: true, photoUrl: true } });
@@ -14,12 +14,11 @@ async function resolveTarget(user: { id: string; role: string }, kind: ImageKind
         if (!canManageCompany(access, person.companyId)) return { error: "You don't manage this person's company.", status: 403 };
         return { field: 'photoUrl', current: person.photoUrl, userId: person.id };
     }
-    if (!ALL_COMPANY_ROLES.includes(user.role)) return { error: 'Only a Director can change company logos and signatures.', status: 403 };
-    const company = await prisma.company.findUnique({ where: { id: targetId }, select: { id: true, logoUrl: true, signatureUrl: true } });
+    if (!ALL_COMPANY_ROLES.includes(user.role)) return { error: 'Only a Director can change company logos, signatures and stamps.', status: 403 };
+    const company = await prisma.company.findUnique({ where: { id: targetId }, select: { id: true, logoUrl: true, signatureUrl: true, stampUrl: true } });
     if (!company) return { error: 'Company not found', status: 404 };
-    return kind === 'LOGO'
-        ? { field: 'logoUrl', current: company.logoUrl, companyId: company.id }
-        : { field: 'signatureUrl', current: company.signatureUrl, companyId: company.id };
+    const field = kind === 'LOGO' ? 'logoUrl' : kind === 'STAMP' ? 'stampUrl' : 'signatureUrl';
+    return { field, current: company[field], companyId: company.id };
 }
 
 async function setTarget(t: Target, url: string | null) {
@@ -29,7 +28,7 @@ async function setTarget(t: Target, url: string | null) {
     if (old) await prisma.storedImage.delete({ where: { id: old } }).catch(() => {});
 }
 
-/** POST /api/images  multipart { file, kind: PHOTO|LOGO|SIGNATURE, targetId } */
+/** POST /api/images  multipart { file, kind: PHOTO|LOGO|SIGNATURE|STAMP, targetId } */
 export async function POST(req: Request) {
     const user = await currentUser();
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -60,7 +59,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ url }, { status: 201 });
 }
 
-/** DELETE /api/images?kind=PHOTO&targetId=... : removes a photo, logo or signature. */
+/** DELETE /api/images?kind=PHOTO&targetId=... : removes a photo, logo, signature or stamp. */
 export async function DELETE(req: Request) {
     const user = await currentUser();
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

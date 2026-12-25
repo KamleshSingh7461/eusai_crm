@@ -20,7 +20,7 @@ interface Company {
     registeredAddress: string | null; officeAddress: string | null; website: string | null;
     hrEmail: string | null; hrPhone: string | null; brandColor: string | null;
     signatoryName: string | null; signatoryTitle: string | null;
-    logoUrl: string | null; signatureUrl: string | null; cardValidityMonths: number;
+    logoUrl: string | null; signatureUrl: string | null; stampUrl: string | null; cardValidityMonths: number;
     emailDomains: string[]; verifyDomain: string | null; isActive: boolean;
     idsIssued: number; hrUsers: Person[];
     staff: { active: number; exited: number; missingId: number };
@@ -38,7 +38,7 @@ const cardGaps = (c: Company) => [
     !c.verifyDomain && 'Verification address',
 ].filter(Boolean) as string[];
 // not required, but the card looks unfinished without them
-const cardExtras = (c: Company) => [!c.logoUrl && 'logo', !c.signatureUrl && 'signature image'].filter(Boolean) as string[];
+const cardExtras = (c: Company) => [!c.logoUrl && 'logo', !c.signatureUrl && 'signature image', !c.stampUrl && 'company stamp'].filter(Boolean) as string[];
 
 const emptyForm = {
     code: '', legalName: '', cin: '', gstin: '', registeredAddress: '', officeAddress: '', website: '',
@@ -115,7 +115,7 @@ function CompanyCard({ company: c, canEdit, onEdit }: { company: Company; canEdi
             <div className="h-1" style={{ background: color }} />
             <div className="flex items-start gap-3 p-5 pb-4">
                 {c.logoUrl ? (
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1"><img src={c.logoUrl} alt="" className="h-full w-full object-contain" /></div>
+                    <div className="flex h-11 min-w-11 shrink-0 items-center justify-center rounded-xl bg-white p-1.5"><img src={c.logoUrl} alt="" className="max-h-8 max-w-14 object-contain" /></div>
                 ) : (
                     <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[11px] font-bold tracking-wide text-white" style={{ background: color }}>
                         {c.code.slice(0, 5)}
@@ -152,7 +152,7 @@ function CompanyCard({ company: c, canEdit, onEdit }: { company: Company; canEdi
 
             <div className={cn('flex items-start gap-2 border-t border-[#232327] px-5 py-3 text-xs', gaps.length ? 'text-amber-300' : 'text-emerald-300')}>
                 {gaps.length ? <CircleAlert className="mt-px h-3.5 w-3.5 shrink-0" /> : <CheckCircle2 className="mt-px h-3.5 w-3.5 shrink-0" />}
-                <span>{gaps.length ? `Needed for ID cards: ${gaps.join(', ')}` : extras.length ? `Ready for ID cards. Recommended: add the ${extras.join(' and ')}.` : 'Ready for ID cards'}</span>
+                <span>{gaps.length ? `Needed for ID cards: ${gaps.join(', ')}` : extras.length ? `Ready for ID cards. Recommended: add the ${extras.join(', ').replace(/, ([^,]*)$/, ' and $1')}.` : 'Ready for ID cards'}</span>
             </div>
         </Card>
     );
@@ -179,7 +179,7 @@ function CompanyModal({ company, onClose, onSaved }: { company: Company | 'new' 
     const [form, setForm] = useState<Form>(emptyForm);
     const [people, setPeople] = useState<Person[]>([]);
     const [hrSearch, setHrSearch] = useState('');
-    const [images, setImages] = useState<{ logoUrl: string | null; signatureUrl: string | null }>({ logoUrl: null, signatureUrl: null });
+    const [images, setImages] = useState<{ logoUrl: string | null; signatureUrl: string | null; stampUrl: string | null }>({ logoUrl: null, signatureUrl: null, stampUrl: null });
     const [error, setError] = useState('');
     const [saving, setSaving] = useState(false);
 
@@ -187,7 +187,7 @@ function CompanyModal({ company, onClose, onSaved }: { company: Company | 'new' 
         if (!company) return;
         setError('');
         setHrSearch('');
-        setImages({ logoUrl: existing?.logoUrl ?? null, signatureUrl: existing?.signatureUrl ?? null });
+        setImages({ logoUrl: existing?.logoUrl ?? null, signatureUrl: existing?.signatureUrl ?? null, stampUrl: existing?.stampUrl ?? null });
         setForm(existing ? {
             code: existing.code, legalName: existing.legalName, cin: existing.cin || '', gstin: existing.gstin || '',
             registeredAddress: existing.registeredAddress || '', officeAddress: existing.officeAddress || '',
@@ -314,11 +314,13 @@ function CompanyModal({ company, onClose, onSaved }: { company: Company | 'new' 
                     </div>
                 </Section>
 
-                <Section title="Logo, signature and cards" hint={isNew ? 'Add the logo and signature after saving the company.' : 'Saved as soon as you upload them.'}>
+                <Section title="Logo, stamp, signature and cards" hint={isNew ? 'Add the logo, stamp and signature after saving the company.' : 'Saved as soon as you upload them.'}>
                     {existing && (
                         <div className="grid gap-5 sm:grid-cols-2">
                             <ImageField kind="LOGO" targetId={existing.id} url={images.logoUrl} label="Logo"
-                                hint="PNG with a transparent background works best." onChange={u => setImages(i => ({ ...i, logoUrl: u }))} />
+                                hint="PNG with a transparent background works best. Empty margins are trimmed." onChange={u => setImages(i => ({ ...i, logoUrl: u }))} />
+                            <ImageField kind="STAMP" targetId={existing.id} url={images.stampUrl} label="Company stamp"
+                                hint="For example “For … Private Limited / Director”. The signature is printed over it." onChange={u => setImages(i => ({ ...i, stampUrl: u }))} />
                             <ImageField kind="SIGNATURE" targetId={existing.id} url={images.signatureUrl} label="Signature"
                                 hint="Sign in dark ink on white paper and photograph it; the background is removed." onChange={u => setImages(i => ({ ...i, signatureUrl: u }))} />
                         </div>

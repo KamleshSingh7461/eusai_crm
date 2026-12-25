@@ -3,13 +3,14 @@ import { ALL_COMPANY_ROLES, canManageCompany, staffAccess } from '@/lib/companie
 
 // ID photos, company logos and signatures live in the StoredImage table and are served by /api/images/:id.
 
-export const IMAGE_KINDS = ['PHOTO', 'LOGO', 'SIGNATURE'] as const;
+export const IMAGE_KINDS = ['PHOTO', 'LOGO', 'SIGNATURE', 'STAMP'] as const;
 export type ImageKind = (typeof IMAGE_KINDS)[number];
 
 export const MAX_IMAGE_BYTES: Record<ImageKind, number> = {
     PHOTO: 1_500_000,
     LOGO: 1_000_000,
     SIGNATURE: 1_000_000,
+    STAMP: 1_000_000,
 };
 
 export const imageUrl = (id: string) => `/api/images/${id}`;
@@ -27,20 +28,21 @@ export function sniffImage(buf: Buffer): 'image/jpeg' | 'image/png' | 'image/web
  * Who may see a stored image:
  *  - a logo: anyone signed in (it's printed on cards and will show on the public verification page)
  *  - a photo: the person themselves, Directors, and HR of the person's company
- *  - a signature: Directors, HR of that company, and the company's own staff (it's printed on their cards,
+ *  - a signature or stamp: Directors, HR of that company, and the company's own staff (it's printed on their cards,
  *    which they can view in the CRM)
  */
 export async function canViewImage(viewer: { id: string; role: string }, img: { kind: string; userId: string | null; companyId: string | null }) {
     if (img.kind === 'LOGO') return true;
     if (ALL_COMPANY_ROLES.includes(viewer.role)) return true;
     if (img.kind === 'PHOTO' && img.userId === viewer.id) return true;
-    if (img.kind === 'SIGNATURE' && img.companyId) {
+    const signing = img.kind === 'SIGNATURE' || img.kind === 'STAMP';
+    if (signing && img.companyId) {
         const me = await prisma.user.findUnique({ where: { id: viewer.id }, select: { companyId: true } });
         if (me?.companyId === img.companyId) return true;
     }
     const access = await staffAccess(viewer);
     if (!access.canManageAny) return false;
-    if (img.kind === 'SIGNATURE') return !!img.companyId && access.hrCompanyIds.includes(img.companyId);
+    if (signing) return !!img.companyId && access.hrCompanyIds.includes(img.companyId);
     if (img.kind === 'PHOTO' && img.userId) {
         const owner = await prisma.user.findUnique({ where: { id: img.userId }, select: { companyId: true } });
         return !!owner && canManageCompany(access, owner.companyId);

@@ -1,5 +1,6 @@
 import QRCode from 'qrcode';
 import type { CardPayload } from '@/lib/idCards';
+import { tidyArtwork } from '@/lib/artwork';
 
 // The ID card layout, written once in millimetres against a tiny "painter" interface. The same drawing code
 // paints the on-screen preview (canvas) and the print file (jsPDF), so what HR sees is exactly what prints.
@@ -8,7 +9,7 @@ import type { CardPayload } from '@/lib/idCards';
 export const CARD_W = 53.98;
 export const CARD_H = 85.6;
 
-export interface CardImages { photo?: HTMLImageElement | null; logo?: HTMLImageElement | null; signature?: HTMLImageElement | null }
+export interface CardImages { photo?: HTMLImageElement | null; logo?: HTMLImageElement | null; signature?: HTMLImageElement | null; stamp?: HTMLImageElement | null }
 export interface TextOpts { size: number; bold?: boolean; mono?: boolean; color: string; align?: 'left' | 'center' | 'right' }
 
 export interface Painter {
@@ -82,19 +83,23 @@ export function drawFront(p: Painter, d: CardPayload, im: CardImages) {
 
     // header band: logo tile and legal name
     p.rect(0, 0, CARD_W, 15.5, band);
-    p.rect(3.2, 3.5, 8.5, 8.5, PAPER, 1.4);
-    if (im.logo) {
-        const s = contain(im.logo, 7.3, 7.3);
-        p.image(im.logo, 3.2 + (8.5 - s.w) / 2, 3.5 + (8.5 - s.h) / 2, s.w, s.h, 'PNG');
+    // the tile is square for compact logos and widens for long ones, so they stay readable
+    const logo = im.logo ? contain(im.logo, 17.4, 7.1) : null;
+    const tileW = Math.max(8.5, (logo?.w || 0) + 1.6);
+    p.rect(3.2, 3.5, tileW, 8.5, PAPER, 1.4);
+    if (im.logo && logo) {
+        const s = logo;
+        p.image(im.logo, 3.2 + (tileW - s.w) / 2, 3.5 + (8.5 - s.h) / 2, s.w, s.h, 'PNG');
     } else {
         const code = d.company.code.slice(0, 5);
         const size = fitSize(p, code, { bold: true }, 7.6, 6.6, 3.6);
         p.text(code, 3.2 + 4.25, 3.5 + 4.25 + size * 0.12, { size, bold: true, color: band, align: 'center' });
     }
     const nameOpts = { size: 6.4, bold: true };
-    const legal = wrap(p, d.company.legalName, nameOpts, 38, 3);
+    const nameX = 3.2 + tileW + 2.3;
+    const legal = wrap(p, d.company.legalName, nameOpts, CARD_W - nameX - 2, 3);
     const top = 7.75 - ((legal.length - 1) * 2.55) / 2 + 0.9;
-    legal.forEach((l, i) => p.text(l, 14, top + i * 2.55, { ...nameOpts, color: PAPER }));
+    legal.forEach((l, i) => p.text(l, nameX, top + i * 2.55, { ...nameOpts, color: PAPER }));
 
     // photo
     const px = (CARD_W - 21) / 2, py = 19;
@@ -114,23 +119,43 @@ export function drawFront(p: Painter, d: CardPayload, im: CardImages) {
     p.text(d.employeeCode, CARD_W / 2, idY + 3.45, { size: idSize, bold: true, mono: true, color: shade(brand, 0.15), align: 'center' });
 
     // dates
-    const dy = Math.max(idY + 8.6, 66);
+    // (a little higher when there's a stamp, which needs the room below)
+    const dy = im.stamp ? Math.max(idY + 7.4, 64.8) : Math.max(idY + 8.6, 66);
     p.text('Joined', 5, dy, { size: 5.2, color: SOFT });
     p.text(fmtDate(d.dateOfJoining), 5, dy + 3, { size: 7, bold: true, color: INK });
     p.text('Valid till', 29.5, dy, { size: 5.2, color: SOFT });
     p.text(fmtDate(d.validUntil), 29.5, dy + 3, { size: 7, bold: true, color: INK });
 
     // signature block and issue date
-    if (im.signature) {
-        const s = contain(im.signature, 22, 6.2);
-        p.image(im.signature, 5, 78.2 - s.h, s.w, s.h, 'PNG');
+    if (im.stamp) {
+        // signed the way a paper document is: company stamp, with the signature across it
+        const bottom = 80.2, s = contain(im.stamp, 30, Math.min(9.8, bottom - (dy + 4.8)));
+        const x = 5, top = bottom - s.h;
+        p.image(im.stamp, x, top, s.w, s.h, 'PNG');
+        if (im.signature) {
+            const g = contain(im.signature, 19, s.h * 0.78);
+            p.image(im.signature, Math.max(3, x + (s.w - g.w) / 2), top + s.h * 0.56 - g.h / 2, g.w, g.h, 'PNG');
+        }
+    } else {
+        if (im.signature) {
+            const s = contain(im.signature, 22, 6.2);
+            p.image(im.signature, 5, 78.2 - s.h, s.w, s.h, 'PNG');
+        }
+        p.line(5, 78.6, 27, 78.6, SOFT, 0.15);
     }
-    p.line(5, 78.6, 27, 78.6, SOFT, 0.15);
-    if (d.company.signatoryName) {
-        const sig = [d.company.signatoryName, d.company.signatoryTitle].filter(Boolean).join(', ');
-        p.text(wrap(p, sig, { size: 5.2, bold: true }, 30, 1)[0], 5, 80.9, { size: 5.2, bold: true, color: INK });
+    if (im.stamp) {
+        // the stamp already carries the title, so one line names the signatory
+        const who = d.company.signatoryName ? wrap(p, d.company.signatoryName, { size: 5.2, bold: true }, 33, 1)[0] : '';
+        const whoW = who ? p.width(who, { size: 5.2, bold: true }) + 1 : 0;
+        if (who) p.text(who, 5, 83, { size: 5.2, bold: true, color: INK });
+        if (whoW + p.width('Authorised signatory', { size: 4.8 }) <= 33) p.text('Authorised signatory', 5 + whoW, 83, { size: 4.8, color: SOFT });
+    } else {
+        if (d.company.signatoryName) {
+            const sig = [d.company.signatoryName, d.company.signatoryTitle].filter(Boolean).join(', ');
+            p.text(wrap(p, sig, { size: 5.2, bold: true }, 30, 1)[0], 5, 80.9, { size: 5.2, bold: true, color: INK });
+        }
+        p.text('Authorised signatory', 5, 83, { size: 4.8, color: SOFT });
     }
-    p.text('Authorised signatory', 5, 83, { size: 4.8, color: SOFT });
     p.text('Issued', CARD_W - 5, 80.9, { size: 4.8, color: SOFT, align: 'right' });
     p.text(fmtDate(d.issuedAt), CARD_W - 5, 83, { size: 5.6, bold: true, color: INK, align: 'right' });
 
@@ -330,8 +355,30 @@ export function loadCardImage(url: string | null | undefined): Promise<HTMLImage
     });
 }
 
+// a replaced image gets a new address, so tidied artwork can be reused for every card in a batch
+const artwork = new Map<string, Promise<HTMLImageElement | null>>();
+
+/** Company artwork with its empty margins trimmed; stamps and signatures also lose their paper background. */
+function loadArtwork(url: string | null | undefined, removePaper: boolean, max: number) {
+    if (!url) return Promise.resolve(null);
+    let ready = artwork.get(url);
+    if (!ready) {
+        ready = loadCardImage(url).then(img => {
+            const c = img && tidyArtwork(img, { removePaper, max });
+            return c ? loadCardImage(c.toDataURL('image/png')) : null;
+        });
+        artwork.set(url, ready);
+        // a failed load is tried again next time instead of being remembered
+        ready.then(img => { if (!img) artwork.delete(url); });
+    }
+    return ready;
+}
+
 export async function loadCardImages(d: CardPayload): Promise<CardImages> {
-    const [photo, logo, signature] = await Promise.all([loadCardImage(d.photoUrl), loadCardImage(d.company.logoUrl), loadCardImage(d.company.signatureUrl)]);
+    const [photo, logo, signature, stamp] = await Promise.all([
+        loadCardImage(d.photoUrl), loadArtwork(d.company.logoUrl, false, 1000),
+        loadArtwork(d.company.signatureUrl, true, 900), loadArtwork(d.company.stampUrl, true, 1200),
+    ]);
     if (photo) photo.dataset.round = '1.6';
-    return { photo, logo, signature };
+    return { photo, logo, signature, stamp };
 }

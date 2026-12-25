@@ -13,7 +13,7 @@ export const newCardNumber = () => {
 export const newCardToken = () => randomBytes(18).toString('base64url');
 
 export const cardCompanySelect = {
-    id: true, code: true, legalName: true, isActive: true, brandColor: true, logoUrl: true, signatureUrl: true,
+    id: true, code: true, legalName: true, isActive: true, brandColor: true, logoUrl: true, signatureUrl: true, stampUrl: true,
     signatoryName: true, signatoryTitle: true, registeredAddress: true, cin: true, gstin: true,
     hrEmail: true, hrPhone: true, website: true, verifyDomain: true, cardValidityMonths: true,
 } as const;
@@ -64,7 +64,7 @@ export function cardPayload(card: any, person: { photoUrl: string | null; dateOf
         photoUrl: person.photoUrl,
         company: {
             code: company.code, legalName: company.legalName, brandColor: company.brandColor, logoUrl: company.logoUrl,
-            signatureUrl: company.signatureUrl, signatoryName: company.signatoryName, signatoryTitle: company.signatoryTitle,
+            signatureUrl: company.signatureUrl, stampUrl: company.stampUrl, signatoryName: company.signatoryName, signatoryTitle: company.signatoryTitle,
             registeredAddress: company.registeredAddress, cin: company.cin, gstin: company.gstin,
             hrEmail: company.hrEmail, hrPhone: company.hrPhone, website: company.website,
         },

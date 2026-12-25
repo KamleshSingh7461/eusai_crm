@@ -82,8 +82,8 @@ export default function VerifyView({ result: r, hostCompany, lookupValue }: Prop
             <header className="relative overflow-hidden bg-[var(--brand-band)] text-white">
                 <Guilloche />
                 <div className="relative mx-auto flex max-w-2xl items-center gap-4 px-5 pb-24 pt-7 sm:px-6 sm:pt-9">
-                    <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white p-1.5 shadow-[0_4px_14px_rgba(0,0,0,0.18)] ring-1 ring-black/5">
-                        {logo ? <img src={logo} alt={`${name} logo`} className="h-full w-full object-contain" />
+                    <div className="flex h-14 min-w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white p-1.5 shadow-[0_4px_14px_rgba(0,0,0,0.18)] ring-1 ring-black/5">
+                        {logo ? <img src={logo} alt={`${name} logo`} className="max-h-11 max-w-28 object-contain sm:max-w-36" />
                             : company ? <span className="text-sm font-bold tracking-wide text-[var(--brand-band)]">{company.code.slice(0, 5)}</span>
                                 : <Building2 className="h-6 w-6 text-zinc-500" aria-hidden="true" />}
                     </div>

@@ -13,7 +13,7 @@ export default function Companies() {
   const [busy, setBusy] = useState('');
   const list: any[] = q.data?.companies || [];
   const x = list.find(i => i.id === openId);
-  const image = async (kind: 'LOGO' | 'SIGNATURE') => { setBusy(kind); await attempt(async () => { const f = await pickPhoto(); if (f) await uploadFile('/api/images', f, { kind, targetId: x.id }); }); await q.reload(); setBusy(''); };
+  const image = async (kind: 'LOGO' | 'STAMP' | 'SIGNATURE') => { setBusy(kind); await attempt(async () => { const f = await pickPhoto(); if (f) await uploadFile('/api/images', f, { kind, targetId: x.id }); }); await q.reload(); setBusy(''); };
   return (
     <View style={{ flex: 1 }}>
       <Screen q={q}>
@@ -26,8 +26,8 @@ export default function Companies() {
         <Stats items={[['Staff', x.staff.active], ['Exited', x.staff.exited]]} />
         <Facts items={[['CIN', x.cin], ['GSTIN', x.gstin], ['Registered address', x.registeredAddress], ['Office address', x.officeAddress], ['Website', x.website], ['HR email', x.hrEmail], ['HR phone', x.hrPhone], ['Email domains', x.emailDomains.join(', ')], ['Verification address', x.verifyDomain], ['Signatory', [x.signatoryName, x.signatoryTitle].filter(Boolean).join(', ')], ['HR people', x.hrUsers.map((h: any) => h.name || h.email).join(', ')], ['Card validity', `${x.cardValidityMonths / 12} years`]]} />
         <Button title="Edit details" onPress={() => { setOpenId(null); setForm({ company: x }); }} />
-        {(['LOGO', 'SIGNATURE'] as const).map(kind => { const url = kind === 'LOGO' ? x.logoUrl : x.signatureUrl; const name = kind === 'LOGO' ? 'logo' : 'signature'; return (
-          <Section key={kind} title={kind === 'LOGO' ? 'Logo' : 'Signature'}>{url && <View style={{ backgroundColor: '#fff', borderRadius: 10, padding: 10 }}><Img uri={url} contain label={`${x.legalName} ${name}`} style={{ height: 70, width: '100%' }} /></View>}
+        {(['LOGO', 'STAMP', 'SIGNATURE'] as const).map(kind => { const url = kind === 'LOGO' ? x.logoUrl : kind === 'STAMP' ? x.stampUrl : x.signatureUrl; const name = kind.toLowerCase(); return (
+          <Section key={kind} title={kind === 'LOGO' ? 'Logo' : kind === 'STAMP' ? 'Company stamp' : 'Signature'}>{url && <View style={{ backgroundColor: '#fff', borderRadius: 10, padding: 10 }}><Img uri={url} contain label={`${x.legalName} ${name}`} style={{ height: 70, width: '100%' }} /></View>}
             <Wrap><Button kind="plain" title={url ? `Change ${name}` : `Add ${name}`} busy={busy === kind} onPress={() => image(kind)} />{url && <Button kind="danger" title="Remove" onPress={() => confirm(`Remove the ${name}?`, "It's printed on ID cards.", 'Remove', () => attempt(() => send('DELETE', `/api/images?kind=${kind}&targetId=${x.id}`)).then(q.reload))} />}</Wrap></Section>
         ); })}
       </Sheet>}

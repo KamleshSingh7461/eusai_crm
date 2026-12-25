@@ -114,6 +114,7 @@ model Company {
   signatoryName      String?
   signatoryTitle     String?
   signatureUrl       String?
+  stampUrl           String? // company stamp ("For … Private Limited / Director"); the signature is printed over it
   emailDomains       String[] // sign-in is allowed for these domains, e.g. ["fgsnlive.com"]
   verifyDomain       String?  @unique // e.g. verify.fgsnlive.com, printed in card QR codes
   nextEmployeeNumber Int      @default(1)
@@ -173,12 +174,12 @@ model VerificationLog {
 // database backups and only served through /api/images with an access check.
 model StoredImage {
   id           String   @id @default(uuid())
-  kind         String   // PHOTO, LOGO, SIGNATURE
+  kind         String   // PHOTO, LOGO, SIGNATURE, STAMP
   mimeType     String
   size         Int
   data         Bytes
   userId       String?  // the person a PHOTO belongs to
-  companyId    String?  // the company a LOGO or SIGNATURE belongs to
+  companyId    String?  // the company a LOGO, SIGNATURE or STAMP belongs to
   uploadedById String?
   createdAt    DateTime @default(now())
 

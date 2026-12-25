@@ -4,8 +4,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ImagePlus, Loader2, Minus, Plus, Trash2, Upload, UserRound } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import { cn } from '@/lib/utils';
+import { tidyArtwork } from '@/lib/artwork';
 
-type Kind = 'PHOTO' | 'LOGO' | 'SIGNATURE';
+type Kind = 'PHOTO' | 'LOGO' | 'SIGNATURE' | 'STAMP';
 
 // photo frame on the card is 5:6; the stored photo is 500×600, sharp enough for 300 dpi print
 const VIEW_W = 200, VIEW_H = 240, OUT_W = 500, OUT_H = 600;
@@ -30,26 +31,12 @@ const loadImage = (src: string) => new Promise<HTMLImageElement>((resolve, rejec
 const toBlob = (canvas: HTMLCanvasElement, type: string, q?: number) =>
     new Promise<Blob>((resolve, reject) => canvas.toBlob(b => (b ? resolve(b) : reject(new Error('Could not prepare the image.'))), type, q));
 
-/** Fits a logo or signature into at most `max` px on the longer side; signatures lose their white background. */
-async function prepareFlat(img: HTMLImageElement, kind: Kind) {
-    const max = kind === 'SIGNATURE' ? 900 : 700;
-    const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
-    const c = document.createElement('canvas');
-    c.width = Math.round(img.naturalWidth * k);
-    c.height = Math.round(img.naturalHeight * k);
-    const ctx = c.getContext('2d')!;
-    ctx.drawImage(img, 0, 0, c.width, c.height);
-    if (kind === 'SIGNATURE') {
-        // scanned or photographed signatures: near-white paper becomes transparent, ink stays
-        const px = ctx.getImageData(0, 0, c.width, c.height);
-        const d = px.data;
-        for (let i = 0; i < d.length; i += 4) {
-            const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-            if (lum > 225) d[i + 3] = 0;
-            else if (lum > 170) d[i + 3] = Math.min(d[i + 3], Math.round(((225 - lum) / 55) * 255));
-        }
-        ctx.putImageData(px, 0, 0);
-    }
+const FLAT_MAX = { LOGO: 1000, SIGNATURE: 900, STAMP: 1200 };
+
+/** Trims a logo, stamp or signature to its artwork; stamps and signatures lose their white background. */
+async function prepareFlat(img: HTMLImageElement, kind: Exclude<Kind, 'PHOTO'>) {
+    const c = tidyArtwork(img, { removePaper: kind !== 'LOGO', max: FLAT_MAX[kind] });
+    if (!c) throw new Error('That image looks blank. Choose another one.');
     return toBlob(c, 'image/png');
 }
 

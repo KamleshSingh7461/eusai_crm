@@ -4,7 +4,7 @@ import { CODE_RE, isValidDomain, normalizeDomain } from '@/lib/companies';
 export const companySelect = {
     id: true, code: true, legalName: true, cin: true, gstin: true, registeredAddress: true, officeAddress: true,
     website: true, hrEmail: true, hrPhone: true, logoUrl: true, brandColor: true, signatoryName: true,
-    signatoryTitle: true, signatureUrl: true, emailDomains: true, verifyDomain: true, nextEmployeeNumber: true, cardValidityMonths: true,
+    signatoryTitle: true, signatureUrl: true, stampUrl: true, emailDomains: true, verifyDomain: true, nextEmployeeNumber: true, cardValidityMonths: true,
     isActive: true, createdAt: true,
     hrUsers: { select: { id: true, name: true, email: true } },
 } as const;
