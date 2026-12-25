@@ -27,7 +27,7 @@ export default function Employee() {
       <Row style={{ gap: 14 }}><Img uri={e.photoUrl} label={`Photo of ${e.name || e.email}`} style={{ width: 72, height: 90, borderRadius: 8 }} /><T v="title" style={{ flex: 1 }}>{e.name || e.email}</T></Row>
       <Wrap><Badge value={e.employmentStatus} />{e.company && <Badge label={e.company.code} color={e.company.brandColor || undefined} />}{e.loginBlocked && <Badge value="SUSPENDED" label="Sign-in blocked" />}</Wrap>
       <Facts items={[['Employee ID', e.employeeCode || 'Not issued'], ['Company', e.company?.legalName || 'Not set'], ['Designation', e.designation || 'Not set'], ['Joined', e.dateOfJoining ? fmtDate(e.dateOfJoining) : 'Not set'], ['Last working day', e.exitDate && fmtDate(e.exitDate)], ['Email', e.email]]} />
-      {e.missing.length > 0 && <Notice text={`An employee ID is issued automatically once these are filled in: ${e.missing.join(', ')}.`} />}
+      {e.missing.length > 0 && <Notice text={`Needed before they can have an employee ID: ${e.missing.join(', ')}.`} />}
       {canEdit && <Wrap>
         <Button title="Edit details" onPress={() => setEditing(true)} />
         <Button kind="plain" icon="camera-outline" title={e.photoUrl ? 'Change photo' : 'Add photo'} busy={busy} onPress={async () => { setBusy(true); await attempt(async () => { const f = await pickPhoto([4, 5]); if (f) await uploadFile('/api/images', f, { kind: 'PHOTO', targetId: id }); }); await reload(); setBusy(false); }} />

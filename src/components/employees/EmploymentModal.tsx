@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
 import ImageField from '@/components/employees/ImageField';
 import CardHistory from '@/components/employees/CardHistory';
 
-export interface CompanyLite { id: string; code: string; legalName: string; isActive: boolean; brandColor?: string | null }
+export interface CompanyLite { id: string; code: string; legalName: string; isActive: boolean; brandColor?: string | null; idsIssued?: number }
 
 export interface EmployeeRow {
     id: string;
@@ -72,22 +72,22 @@ export default function EmploymentModal({ employee, onClose, onSaved, selfId }: 
         setExitDate(employee.exitDate || '');
         setPhotoUrl(employee.photoUrl);
         setError('');
-        if (!companies) {
-            fetch('/api/companies').then(r => (r.ok ? r.json() : null)).then(d => setCompanies(d?.companies || [])).catch(() => setCompanies([]));
-        }
+        // every time: whether a company has started issuing IDs decides what saving does
+        fetch('/api/companies').then(r => (r.ok ? r.json() : null)).then(d => setCompanies(d?.companies || [])).catch(() => setCompanies(c => c || []));
         // reset only when another person is opened, so a photo upload doesn't wipe unsaved edits
     }, [employee?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const chosen = companies?.find(c => c.id === companyId) || (employee?.company?.id === companyId ? employee.company : null);
     const companyChanged = !!employee && (employee.company?.id || '') !== companyId;
     const willIssue = !!companyId && designation.trim().length >= 2 && !!joining && (!employee?.employeeCode || companyChanged);
+    // no IDs issued in this company yet: save details only, then number everyone together by joining date
+    const holdByDefault = willIssue && chosen?.idsIssued === 0;
     const previewCode = useMemo(() => (willIssue && chosen ? `${chosen.code}-${joining.slice(0, 4)}-····` : null), [willIssue, chosen, joining]);
     const exiting = status === 'EXITED' && employee?.employmentStatus !== 'EXITED';
     const returning = status !== 'EXITED' && employee?.employmentStatus === 'EXITED';
     const isSelf = !!employee && employee.id === selfId;
 
-    const save = async (e: React.FormEvent) => {
-        e.preventDefault();
+    const save = async (generateId: boolean) => {
         if (!employee) return;
         if (!companyId) return setError('Choose the company that employs this person.');
         if (status === 'EXITED' && !exitDate) return setError('Enter the last working day.');
@@ -101,6 +101,7 @@ export default function EmploymentModal({ employee, onClose, onSaved, selfId }: 
                     ...(isSelf ? {} : { name: fullName.trim() }),
                     companyId, designation: designation.trim(), dateOfJoining: joining || null,
                     employmentStatus: status, exitDate: status === 'ACTIVE' ? null : exitDate || null,
+                    generateId,
                 }),
             });
             const data = await res.json().catch(() => ({}));
@@ -126,11 +127,16 @@ export default function EmploymentModal({ employee, onClose, onSaved, selfId }: 
             title="Employment details"
             description={employee ? `${employee.name || 'Unnamed'} · ${employee.email}` : undefined}
             icon={<ModalIcon><IdCard /></ModalIcon>}
-            onSubmit={save}
+            onSubmit={e => { e.preventDefault(); save(!holdByDefault); }}
             footer={<>
                 <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
+                {willIssue && !exiting && (
+                    <Button type="button" variant="secondary" disabled={saving} onClick={() => save(holdByDefault)}>
+                        {holdByDefault ? 'Save and generate ID now' : 'Save without ID'}
+                    </Button>
+                )}
                 <Button type="submit" variant={exiting ? 'danger' : 'primary'} isLoading={saving}>
-                    {exiting ? 'Mark as exited' : willIssue ? 'Save and generate ID' : 'Save'}
+                    {exiting ? 'Mark as exited' : willIssue && !holdByDefault ? 'Save and generate ID' : 'Save details'}
                 </Button>
             </>}
         >
@@ -142,6 +148,8 @@ export default function EmploymentModal({ employee, onClose, onSaved, selfId }: 
                         <div className="min-w-0 text-sm">
                             {employee.employeeCode && !companyChanged ? (
                                 <><p className="text-zinc-400">Employee ID</p><p className="font-mono text-base font-semibold tracking-wide text-white">{employee.employeeCode}</p></>
+                            ) : holdByDefault ? (
+                                <p className="text-zinc-400">{chosen?.code} hasn't issued any IDs yet. Save everyone's details first, then use <span className="font-medium text-zinc-200">Number by joining date</span> on the Employee IDs page, so the longest-serving people get the lowest numbers.</p>
                             ) : previewCode ? (
                                 <><p className="text-zinc-400">Saving generates the ID</p><p className="font-mono text-base font-semibold tracking-wide text-white">{previewCode}</p></>
                             ) : (

@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
-import { Building2, CheckCircle2, CircleAlert, IdCard, Pencil, Printer, Search, ShieldCheck, UserX, X } from 'lucide-react';
+import { Building2, CheckCircle2, CircleAlert, IdCard, ListOrdered, Pencil, Printer, Search, ShieldCheck, UserX, X } from 'lucide-react';
 import PageHeader from '@/components/ui/PageHeader';
 import Button from '@/components/ui/Button';
 import Badge, { StatusPill } from '@/components/ui/Badge';
@@ -11,6 +11,7 @@ import EmptyState from '@/components/ui/EmptyState';
 import { fieldClass } from '@/components/ui/Field';
 import EmploymentModal, { type CompanyLite, type EmployeeRow } from '@/components/employees/EmploymentModal';
 import PrintCardsModal from '@/components/employees/PrintCardsModal';
+import NumberStaffModal from '@/components/employees/NumberStaffModal';
 import { cn } from '@/lib/utils';
 
 const STATUS_FILTERS = [
@@ -38,6 +39,7 @@ export default function EmployeeIdsPage() {
     const [editing, setEditing] = useState<EmployeeRow | null>(null);
     const [selected, setSelected] = useState<Set<string>>(new Set());
     const [printing, setPrinting] = useState<EmployeeRow[] | null>(null);
+    const [numbering, setNumbering] = useState(false);
 
     const load = useCallback(async () => {
         const res = await fetch('/api/employees');
@@ -91,14 +93,17 @@ export default function EmployeeIdsPage() {
         <div className="mx-auto max-w-6xl space-y-6 p-4 pb-28 sm:p-6 sm:pb-28 lg:p-8 lg:pb-28">
             <PageHeader
                 title="Employee IDs"
-                description="Each person's employing company, designation, joining date and photo. The ID is generated once the first three are filled in; select people to print their cards."
-                actions={canManageAll ? <Link href="/companies"><Button variant="secondary" leftIcon={<Building2 className="h-4 w-4" />}>Companies</Button></Link> : undefined}
+                description="Each person's employing company, designation, joining date and photo. Number existing staff by joining date first; new joiners then get the next ID when you save them."
+                actions={<>
+                    {canManageAll && <Link href="/companies"><Button variant="secondary" leftIcon={<Building2 className="h-4 w-4" />}>Companies</Button></Link>}
+                    <Button variant="secondary" leftIcon={<ListOrdered className="h-4 w-4" />} onClick={() => setNumbering(true)}>Number by joining date</Button>
+                </>}
             />
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <Tile label="Current staff" value={counts.current} active={quick === ''} onClick={() => setQuick('')} />
                 <Tile label="Have an ID" value={counts.withId} tone="text-emerald-300" />
-                <Tile label="Need details" value={counts.needsId} tone={counts.needsId ? 'text-amber-300' : undefined}
+                <Tile label="No ID yet" value={counts.needsId} tone={counts.needsId ? 'text-amber-300' : undefined}
                     onClick={() => setQuick(quick === 'needsId' ? '' : 'needsId')} active={quick === 'needsId'} />
                 <Tile label="Ready for a card" value={counts.readyForCard} tone={counts.readyForCard ? 'text-blue-300' : undefined}
                     onClick={() => setQuick(quick === 'readyForCard' ? '' : 'readyForCard')} active={quick === 'readyForCard'} />
@@ -130,7 +135,7 @@ export default function EmployeeIdsPage() {
             ) : (
                 <>
                     {/* large screens: table */}
-                    <div className="hidden overflow-hidden rounded-2xl border border-[#232327] bg-[#111113] lg:block">
+                    <div className="hidden overflow-x-auto rounded-2xl border border-[#232327] bg-[#111113] xl:block">
                         <table className="w-full text-sm">
                             <thead>
                                 <tr className="border-b border-[#232327] text-left text-xs text-zinc-500">
@@ -167,7 +172,7 @@ export default function EmployeeIdsPage() {
                     </div>
 
                     {/* phones and tablets: list */}
-                    <div className="space-y-2 lg:hidden">
+                    <div className="space-y-2 xl:hidden">
                         <label className="flex items-center gap-2.5 px-1 text-xs text-zinc-400">
                             <Check checked={allSelected} onChange={toggleAll} label="Select everyone shown" /> Select everyone shown
                         </label>
@@ -205,6 +210,7 @@ export default function EmployeeIdsPage() {
             )}
 
             <EmploymentModal employee={editing} onClose={() => setEditing(null)} onSaved={onSaved} selfId={me} />
+            <NumberStaffModal open={numbering} companies={companies} initialCompanyId={companyId} onClose={() => setNumbering(false)} onDone={load} />
             <PrintCardsModal people={printing} onClose={() => setPrinting(null)} onIssued={() => { setSelected(new Set()); load(); }} />
         </div>
     );
@@ -239,9 +245,11 @@ const Person = ({ row }: { row: EmployeeRow }) => (
 
 const IdCell = ({ row }: { row: EmployeeRow }) =>
     row.employeeCode ? (
-        <span className="font-mono text-[13px] font-medium tracking-wide text-white">{row.employeeCode}</span>
+        <span className="whitespace-nowrap font-mono text-[13px] font-medium tracking-wide text-white">{row.employeeCode}</span>
     ) : row.employmentStatus === 'EXITED' ? (
         <span className="text-zinc-600">—</span>
+    ) : row.missing.length === 0 ? (
+        <span className="inline-flex items-center gap-1 text-xs text-blue-300"><ListOrdered className="h-3.5 w-3.5 shrink-0" />Ready to number</span>
     ) : (
         <span className="inline-flex items-center gap-1 text-xs text-amber-300" title={`Missing: ${row.missing.join(', ')}`}>
             <CircleAlert className="h-3.5 w-3.5 shrink-0" />{row.missing.length === 1 ? `Needs ${row.missing[0]}` : `Needs ${row.missing.length} details`}

@@ -18,9 +18,11 @@ export async function GET(_req: Request, context: { params: Promise<{ id: string
 }
 
 /**
- * PATCH /api/employees/:id  { companyId?, designation?, dateOfJoining?, employmentStatus?, exitDate? }
- * HR (for their companies) or a Director updates an employment record. Once company, designation and joining
- * date are all filled in, the employee ID is generated. Marking someone as exited also blocks their sign-in.
+ * PATCH /api/employees/:id  { companyId?, designation?, dateOfJoining?, employmentStatus?, exitDate?, generateId? }
+ * HR (for their companies) or a Director updates an employment record. Marking someone as exited also blocks
+ * their sign-in. Once company, designation and joining date are filled in, the next employee ID is generated,
+ * except while the company has issued none yet: then details are only saved, so the existing staff can be
+ * numbered together by joining date (/api/employees/number). generateId true or false overrides that.
  */
 export async function PATCH(req: Request, context: { params: Promise<{ id: string }> }) {
     const user = await currentUser();
@@ -98,7 +100,12 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
 
     const wasExited = person.employmentStatus === 'EXITED';
     const companyChanged = companyId !== person.companyId;
-    const needsCode = !!(companyId && designation && joining) && (!person.employeeCode || companyChanged);
+    const couldIssue = !!(companyId && designation && joining) && (!person.employeeCode || companyChanged);
+    let needsCode = couldIssue && body.generateId !== false;
+    if (needsCode && body.generateId !== true) {
+        const c = await prisma.company.findUnique({ where: { id: companyId! }, select: { nextEmployeeNumber: true } });
+        needsCode = (c?.nextEmployeeNumber ?? 1) > 1;
+    }
 
     // ---- save; the ID is generated in the same transaction so the number and the person go together ----
     const saved = await prisma.$transaction(async tx => {
@@ -131,6 +138,8 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
     return NextResponse.json({
         employee: employeeJson(saved),
         issued: needsCode ? saved.employeeCode : null,
+        // details are complete but the ID was left for "Number by joining date"
+        waitingForNumber: couldIssue && !needsCode,
         replaced: needsCode && person.employeeCode ? person.employeeCode : null,
     });
 }
